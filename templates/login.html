@@ -7,44 +7,34 @@
 <div class="landing">
     <section class="wrap hero" id="overview" aria-labelledby="hero-title">
         <div class="hero-copy">
-            <div class="eyebrow badge">{{ icon('wave',19) }} Quantum security simulator</div>
             <h1 id="hero-title">Quantum signature<br> <em>threat detection.</em></h1>
-            <p>Send a quantum signature from Alice to Bob. See how noise, interception, and forgery change what Bob measures.</p>
+            <p>Send a simulated signature from Alice to Bob. Change the noise or intercept the signal and see what Bob measures.</p>
             <div class="hero-actions row">
                 {% if config.ENABLE_DEMO %}
-                <button class="btn primary" data-demo>Launch demo {{ icon('arrow',19) }}</button>
+                <button class="btn primary" data-demo>Launch demo</button>
+                <button class="btn" data-demo="lab_view">Quantum lab</button>
                 {% else %}
-                <a class="btn primary" href="#sign-in">Sign in {{ icon('arrow') }}</a>
-                {% endif %}
-                {% if config.ENABLE_DEMO %}
-                <button class="btn" data-demo="lab_view">{{ icon('atom') }} Quantum lab</button>
-                {% else %}
-                <a class="btn" href="/lab">{{ icon('atom') }} Quantum lab</a>
+                <a class="btn primary" href="#sign-in">Sign in</a>
+                <a class="btn" href="/lab">Quantum lab</a>
                 {% endif %}
             </div>
-            {% if config.ENABLE_DEMO %}<p class="hero-note">{{ icon('lock',15) }} Shared demo · No sign-up required</p>{% endif %}
+            {% if config.ENABLE_DEMO %}<p class="hero-note">No account needed for the shared demo.</p>{% endif %}
             <div id="demo-alert" role="alert"></div>
         </div>
         <figure class="orbit" aria-label="Quantum illustrations">
             <canvas id="qubit" width="820" height="660" aria-hidden="true"></canvas>
-            <figcaption class="row">
-                <span id="fig-label" aria-live="polite"><span id="fig-number">Fig. 01</span> <span id="fig-title">Superposition</span></span>
-                <span class="figure-controls row">
-                    <button class="icon-btn" id="prev-fig" aria-label="Previous illustration">{{ icon('prev',15) }}</button>
-                    <button class="icon-btn" id="next-fig" aria-label="Next illustration">{{ icon('next',15) }}</button>
-                </span>
+            <figcaption>
+                <div class="figure-controls row" role="group" aria-label="Quantum illustration">
+                    {% for label in ['Superposition', 'Entanglement', 'Interference'] %}
+                    <button type="button" data-figure="{{ loop.index0 }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ label }}</button>
+                    {% endfor %}
+                </div>
             </figcaption>
         </figure>
     </section>
-    <dl class="wrap stats">
-        {% for symbol, value, label in [('layers', '6', 'Scenarios'), ('atom', '3', 'Measurement bases'), ('pulse', '11%', 'QBER cutoff'), ('chip', 'Qiskit Aer', 'Simulation engine')] %}
-        <div><dt>{{ icon(symbol,27) }}{{ label }}</dt><dd>{{ value }}</dd></div>
-        {% endfor %}
-    </dl>
 </div>
 <section id="foundations" class="wrap intro">
-    <span class="eyebrow">How it works</span>
-    <h2>From qubit to verdict</h2>
+    <h2>How it works</h2>
     <ol class="steps">
         {% for title, copy in [
             ('Prepare a signature', 'Alice encodes a signature as a qubit. Explore its orientation on the Bloch sphere and choose a measurement basis.'),
@@ -74,7 +64,6 @@
                     {% endif %}
                 </svg>
             </div>
-            <span class="eyebrow">Step 0{{ loop.index }}</span>
             <h3>{{ title }}</h3>
             <p>{{ copy }}</p>
         </li>
@@ -83,13 +72,12 @@
 </section>
 <section id="threats" class="wrap intro scenarios">
     <div>
-        <span class="eyebrow">Threats</span>
-        <h2>Explore five threats</h2>
+        <h2>Threat scenarios</h2>
         <p>Start with legitimate communication as your baseline. Then compare it with a simulated disruption.</p>
         {% if config.ENABLE_DEMO %}
-        <button class="btn primary" data-demo="experiment_view">Try a scenario {{ icon('arrow') }}</button>
+        <button class="btn primary" data-demo="experiment_view">Try a scenario</button>
         {% else %}
-        <a class="btn primary" href="/experiment">Try a scenario {{ icon('arrow') }}</a>
+        <a class="btn primary" href="/experiment">Try a scenario</a>
         {% endif %}
     </div>
     <div>
@@ -98,7 +86,7 @@
             <summary><span>{{ name }}</span>{{ icon('plus') }}</summary>
             <p>{{ desc }}</p>
             {% if config.ENABLE_DEMO %}
-            <button class="text-btn" data-demo="experiment_view" data-scenario="{{ name }}">Open this scenario {{ icon('arrow',16) }}</button>
+            <button class="text-btn" data-demo="experiment_view" data-scenario="{{ name }}">Open this scenario</button>
             {% endif %}
         </details>
         {% endfor %}
@@ -106,10 +94,9 @@
 </section>
 <dialog id="sign-in" aria-labelledby="login-title">
     <div class="row between">
-        {{ icon('shield',36) }}
+        <h2 id="login-title">Researcher sign in</h2>
         <button class="icon-btn" data-close aria-label="Close sign in">{{ icon('close') }}</button>
     </div>
-    <h2 id="login-title">Researcher sign in</h2>
     <form id="login-form" class="stack">
         <label>Email address<input type="email" name="email" id="email" autocomplete="username" required autofocus></label>
         <div>
@@ -120,7 +107,7 @@
             </div>
         </div>
         <div id="login-alert" role="alert"></div>
-        <button class="btn primary">Sign in {{ icon('arrow') }}</button>
+        <button class="btn primary">Sign in</button>
     </form>
     {% if config.ENABLE_DEMO %}
     <div class="divider">or</div>

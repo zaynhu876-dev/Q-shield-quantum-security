@@ -13,15 +13,9 @@ const stages = [
 ];
 
 const buttons = document.querySelector('.stage-buttons');
-let activeStage = 0;
-byId('stage-back').onclick = () => selectStage(activeStage - 1);
-byId('stage-next').onclick = () => selectStage(activeStage + 1);
 
 function selectStage(index) {
     if (index < 0 || index >= stages.length) return;
-    activeStage = index;
-    byId('stage-back').disabled = index === 0;
-    byId('stage-next').disabled = index === stages.length - 1;
     network.setStage(index + 1);
     byId('step-count').textContent = 'Step ' + (index + 1) + ' of ' + stages.length;
     const title = document.createElement('strong');

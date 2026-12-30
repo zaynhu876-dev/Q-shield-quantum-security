@@ -5,11 +5,12 @@
 {% set modes = [('state', 'State preparation'), ('pauli', 'Gates'), ('bell', 'Bell pairs'), ('teleport', 'Teleportation'), ('measure', 'Measurement'), ('noise', 'Noise')] %}
 <div class="wrap page stack lab-page">
     <header class="row between wrap-items">
-        <div><span class="eyebrow">Qiskit Aer simulator</span><h1>Quantum lab</h1></div>
+        <h1>Quantum lab</h1>
+        <span class="hint" id="engine">Qiskit Aer</span>
     </header>
     <div class="modes" role="group" aria-label="Lab activity">
         {% for id, label in modes %}
-        <button class="btn" data-mode="{{ id }}" aria-controls="{{ id }}-panel">{{ icon(['atom','chip','layers','wave','sliders','pulse'][loop.index0],18) }}<span class="mode-name">{{ label }}</span><span class="short-name">{{ ['Prepare','Gates','Bell pairs','Teleport','Measure','Noise'][loop.index0] }}</span></button>
+        <button class="btn" data-mode="{{ id }}" aria-controls="{{ id }}-panel"><span class="mode-name">{{ label }}</span><span class="short-name">{{ ['Prepare','Gates','Bell pairs','Teleport','Measure','Noise'][loop.index0] }}</span></button>
         {% endfor %}
     </div>
     <div class="two-col lab">
@@ -33,7 +34,7 @@
                         <p class="hint">Expected outcomes in Z</p>
                         <div class="row between"><span id="predicted-zero"></span><span id="predicted-one"></span></div>
                     </div>
-                    <button class="btn primary" data-run>Sample 1,000 shots {{ icon('play',16) }}</button>
+                    <button class="btn primary" data-run>Sample 1,000 shots</button>
                 </section>
                 <section class="stack" id="pauli-panel" hidden>
                     <h2>Apply a gate</h2>

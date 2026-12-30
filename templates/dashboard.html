@@ -4,16 +4,13 @@
 {% block content %}
 <div class="wrap page stack">
     <header class="row between wrap-items">
-        <div>
-            <span class="eyebrow">Shared workspace</span>
-            <h1>Security overview</h1>
-        </div>
-        <a class="btn primary" href="/experiment">{{ icon('play',18) }} New experiment</a>
+        <h1>Security overview</h1>
+        <a class="btn primary" href="/experiment">New experiment</a>
     </header>
     <div role="alert" id="dashboard-error"></div>
     <dl class="metrics">
-        {% for key, label, symbol in [('total_experiments','Experiments','layers'), ('secure_sessions','Secure runs','shield'), ('attacks_detected','Threats detected','pulse'), ('average_qber_percentage','Average QBER','sliders')] %}
-        <div><dt class="row">{{ icon(symbol,17) }} {{ label }}</dt><dd id="{{ key }}">—</dd></div>
+        {% for key, label in [('total_experiments','Experiments'), ('secure_sessions','Secure runs'), ('attacks_detected','Threats detected'), ('average_qber_percentage','Average QBER')] %}
+        <div><dt class="row">{{ label }}</dt><dd id="{{ key }}">—</dd></div>
         {% endfor %}
     </dl>
     <div class="dashboard-grid">
@@ -22,11 +19,7 @@
             <div class="stack stages">
                 <div class="row between wrap-items">
                     <h2>Protocol walkthrough</h2>
-                    <div class="row">
-                        <button class="icon-btn" id="stage-back" aria-label="Previous step">{{ icon('prev',16) }}</button>
-                        <span class="hint" id="step-count"></span>
-                        <button class="icon-btn" id="stage-next" aria-label="Next step">{{ icon('next',16) }}</button>
-                    </div>
+                    <span class="hint" id="step-count"></span>
                 </div>
                 <div class="stage-buttons" aria-label="Protocol stage" role="group"></div>
                 <p id="step-copy" aria-live="polite"></p>
@@ -42,7 +35,7 @@
                     <div><dt>Channel noise</dt><dd>2%</dd></div>
                     <div><dt>Basis</dt><dd>Z</dd></div>
                 </dl>
-                <a class="btn primary" href="/experiment">Set up baseline {{ icon('arrow',17) }}</a>
+                <a class="btn primary" href="/experiment">Set up baseline</a>
             </section>
             <section id="latest" class="panel stack" hidden>
                 <div class="row between wrap-items"><h2>Latest result</h2><span class="status" id="latest-status"></span></div>
@@ -61,10 +54,10 @@
                     <div><dt>Verification</dt><dd id="latest-verdict"></dd></div>
                 </dl>
                 <p id="latest-reason"></p>
-                <a id="latest-link">View full result {{ icon('arrow',16) }}</a>
+                <a id="latest-link">View full result</a>
             </section>
             <section class="recent-runs stack">
-                <div class="row between"><h2>Recent runs</h2><a href="/history">View all {{ icon('arrow',16) }}</a></div>
+                <div class="row between"><h2>Recent runs</h2><a href="/history">View all</a></div>
                 <div id="recent" aria-live="polite">Loading history…</div>
             </section>
         </div>
@@ -72,7 +65,6 @@
     <section class="two-col explorer">
         {{ scene('bloch') }}
         <div class="stack">
-            <span class="eyebrow">Quantum state</span>
             <h2>Explore the state vector</h2>
             <p id="vector-info">Start at |0⟩ and apply a gate to see how the vector changes.</p>
             <div class="row wrap-items">
@@ -81,7 +73,7 @@
                 {% endfor %}
                 <button id="reset-state" class="btn small">Reset state</button>
             </div>
-            <a href="/lab">Open quantum lab {{ icon('arrow',16) }}</a>
+            <a href="/lab">Open quantum lab</a>
         </div>
     </section>
 </div>

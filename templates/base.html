@@ -35,9 +35,9 @@
                 <span class="sun">{{ icon('sun') }}</span><span class="moon">{{ icon('moon') }}</span>
             </button>
             {% if signed_in %}
-                <button class="btn small" id="logout" title="Sign out of {{ session.get('user_email') }}">Sign out {{ icon('logout',16) }}</button>
+                <button class="btn small" id="logout" title="Sign out of {{ session.get('user_email') }}">Sign out</button>
             {% else %}
-                <a class="btn small" href="/login#sign-in" id="sign-in-link">Sign in {{ icon('up',16) }}</a>
+                <a class="btn small" href="/login#sign-in" id="sign-in-link">Sign in</a>
             {% endif %}
             <button class="icon-btn" id="menu" aria-label="Navigation menu" aria-expanded="false" aria-controls="nav">{{ icon('menu') }}</button>
         </div>

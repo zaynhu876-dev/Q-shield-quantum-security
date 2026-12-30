@@ -55,7 +55,7 @@
 body, h1, h2, h3, p, ol, dl, dd, pre, fieldset { margin: 0 }
 body { min-height: 100dvh; display: flex; flex-direction: column }
 main { flex: 1 }
-h1, h2, h3, .brand, .stats dd { font-family: var(--title); line-height: 1.2; letter-spacing: -.035em; font-weight: 680; text-wrap: balance }
+h1, h2, h3, .brand { font-family: var(--title); line-height: 1.2; letter-spacing: -.035em; font-weight: 680; text-wrap: balance }
 h1 { font-size: clamp(2rem,3.2vw,2.72rem) }
 h2 { font-size: 1.28rem }
 h3 { font-size: 1.08rem }
@@ -84,7 +84,6 @@ main:focus { outline: none }
 .stack { display: grid; gap: 18px; align-content: start; min-width: 0 }
 .wide { width: 100% }
 .hint { color: var(--soft); font-size: .875rem }
-.eyebrow { display: inline-flex; align-items: center; gap: 10px; font: 500 .75rem/1.5 var(--mono); text-transform: uppercase; letter-spacing: .115em; color: var(--accent) }
 .btn, .icon-btn {
     display: inline-flex; flex: none; justify-content: center; min-height: 46px;
     padding: 0 20px; font-weight: 600; font-size: .9375rem; border-radius: 10px;
@@ -146,17 +145,14 @@ summary::marker { color: var(--blue) }
 .metrics > div:not(:first-child) { border-left: 1px solid var(--line); padding-left: clamp(20px,4vw,60px) }
 .metrics dd { font: 620 2rem/1.2 var(--title); letter-spacing: -.035em; margin-top: 6px }
 .metrics dt { gap: 8px }
-.metrics svg, .panel h2 svg { color: var(--accent) }
-.metrics div:nth-child(2) svg { color: var(--good) }
-.metrics div:nth-child(3) svg { color: var(--bad) }
+
 .dashboard-grid, .workbench, .two-col { display: grid; gap: var(--gap); grid-template-columns: minmax(0,1.55fr) minmax(360px,1fr); align-items: start }
 .two-col { grid-template-columns: repeat(2,minmax(0,1fr)); align-items: center }
 .workbench { grid-template-columns: minmax(325px, .85fr) minmax(0,1.6fr) }
 .network-card { padding: 0; overflow: clip }
 .network-card .scene { border: 0; border-radius: 0 }
 .stages { padding: 12px var(--gap) 20px; min-height: 200px; gap: 12px }
-.stages .icon-btn { min-height: 36px; width: 32px }
-.stages .icon-btn:disabled { opacity: .34; cursor: default }
+
 #step-count { font: .8rem var(--mono) }
 .stage-buttons { display: flex; justify-content: space-between; gap: 2px; background: linear-gradient(var(--edge), var(--edge)) center / 98% 1px no-repeat }
 .stage-buttons .btn { flex: 0 1 38px; min-height: 36px; padding: 0; border-radius: 50%; font: .86rem var(--mono) }
@@ -238,6 +234,10 @@ meter::-webkit-meter-optimum-value { background: var(--blue) }
 .scene-bar .row { gap: 4px }
 .scene-bar button:not([aria-pressed=true]) { background: none }
 .scene-bar button:hover { background: var(--tint) }
+.scene-bar .reset { min-height: 38px; padding: 0 9px; border-radius: 6px; font-size: .84rem }
+#engine { font: .85rem var(--mono) }
+.page :is(.recent-runs .between, .explorer, #latest, #results, #lab-output) a:not(.btn) { text-decoration: underline; text-underline-offset: .26em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent) }
+.page a:not(.btn):hover { text-decoration-color: currentColor }
 .scene-bar .btn { font: .84rem var(--mono); min-height: 34px; padding: 0 10px; gap: 6px }
 .viewport { height: clamp(334px,26vw,400px); cursor: grab; overflow: hidden }
 .viewport:focus-visible { outline-offset: -4px }
@@ -382,7 +382,7 @@ meter::-webkit-meter-optimum-value { background: var(--blue) }
     .lab > :last-child { grid-row: 1 }
     .lab-page { padding-top: 16px; gap: 12px }
     .lab-page header, .lab-page .modes { margin-bottom: 0 }
-    .lab-page header .eyebrow { display: none }
+    #engine { font-size: .78rem }
     .lab-page h1 { font-size: 1.65rem; margin-top: 0 }
     .lab-page .scene-bar { padding-block: 3px }
     .lab-page .modes .btn { padding-block: 6px; min-height: 42px }
@@ -400,15 +400,12 @@ meter::-webkit-meter-optimum-value { background: var(--blue) }
     .controls { gap: 4px }
     .controls .btn { font-size: .84rem; padding: 0 10px; gap: 7px; min-height: 38px }
     #menu { width: 36px }
-
-    .metrics dt svg { display: none }
     .metrics dd { font-size: 1.54rem }
-    .modes .mode-name, .modes svg { display: none }
+    .modes .mode-name { display: none }
     .modes .short-name { display: inline }
     .drag-hint { display: none }
     .modes .btn { font-size: .87rem; padding-block: 8px; gap: 6px }
     .stages { padding-inline: 12px }
-    .stages .row { gap: 4px }
     .stages h2 { font-size: 1.025rem }
     .stage-buttons .btn { min-height: 30px; flex-basis: 30px; font-size: .8rem }
     .filters { align-items: stretch; gap: 10px }
@@ -425,6 +422,7 @@ meter::-webkit-meter-optimum-value { background: var(--blue) }
     .lab > .panel { padding: 16px }
     .lab .coords { padding-block: 9px; row-gap: 0 }
     .scene-bar .row { flex-wrap: wrap; gap: 3px }
+    .scene-bar .reset { font-size: .78rem; padding: 0 6px }
     .filters { display: grid; grid-template-columns: minmax(0,1fr) }
     .filters label { min-width: 0 }
     .history-row span:nth-child(2) { grid-column-end: 2 }
@@ -433,7 +431,6 @@ meter::-webkit-meter-optimum-value { background: var(--blue) }
     .history-row span:nth-child(3) { font-size: .75rem }
 }
 @media (max-width: 425px) {
-    .controls .btn svg { display: none }
     .modes .btn { padding-inline: 0; font-size: .84rem }
     .controls .icon-btn { width: 36px }
     .panel { padding: 14px }

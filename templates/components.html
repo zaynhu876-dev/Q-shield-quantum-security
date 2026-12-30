@@ -6,13 +6,13 @@
         <strong>{{ 'Quantum network' if network else 'Bloch sphere' }}</strong>
         <div class="row">
             {% if network %}
-            <button type="button" class="btn small" id="view-toggle" aria-pressed="false">{{ icon('cube',16) }} 3D</button>
+            <button type="button" class="btn small" id="view-toggle" aria-pressed="false">3D</button>
             <button type="button" class="btn small" id="btn-touch-interact">Rotate</button>
             <button type="button" class="btn small" id="btn-touch-done" hidden>Done</button>
             {% else %}
             <span class="hint drag-hint">Drag to rotate</span>
             {% endif %}
-            <button type="button" class="icon-btn reset" aria-label="Reset {{ kind }} camera" title="Reset camera">{{ icon('refresh',18) }}</button>
+            <button type="button" class="text-btn reset" aria-label="Reset {{ kind }} camera" title="Reset camera">Reset</button>
             <button type="button" class="icon-btn expand" aria-label="Toggle {{ kind }} fullscreen" title="Toggle fullscreen">{{ icon('expand',18) }}</button>
         </div>
     </div>

@@ -4,14 +4,14 @@
 {% block content %}
 <div class="wrap page stack">
     <header class="row between wrap-items">
-        <div><span class="eyebrow">Experiment setup</span><h1>Threat detection</h1></div>
-        <a href="/history" class="btn small">{{ icon('history',18) }} History</a>
+        <h1>Threat detection</h1>
+        <a href="/history" class="btn small">History</a>
     </header>
     <div class="workbench">
         <form class="panel stack" id="experiment-form">
             <fieldset id="settings" class="stack">
                 <div class="row between">
-                    <h2>{{ icon('sliders') }} Configuration</h2>
+                    <h2>Configuration</h2>
                     <button class="text-btn" type="reset">Reset</button>
                 </div>
                 <label>Scenario
@@ -49,7 +49,7 @@
                     </select>
                 </label>
                 <p class="hint" id="hardware-note" hidden>Hardware jobs may incur usage charges. The noise setting only informs the expected baseline on hardware.</p>
-                <button class="btn primary wide" id="run-exp-btn">{{ icon('play',18) }} Run experiment</button>
+                <button class="btn primary wide" id="run-exp-btn">Run experiment</button>
             </fieldset>
             <div role="alert" id="run-error"></div>
             <p class="hint">Completed runs appear in shared history.</p>
@@ -59,7 +59,7 @@
             <section class="panel stack" id="results" tabindex="-1" aria-labelledby="result-title">
                 <div class="row between wrap-items">
                     <h2 id="result-title">Verification result</h2>
-                    <a id="record-link" hidden>Open in history {{ icon('arrow',16) }}</a>
+                    <a id="record-link" hidden>Open in history</a>
                 </div>
                 <p role="status" id="progress">Run the experiment to see the verdict and measurement counts.</p>
                 {{ report() }}

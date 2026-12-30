@@ -1,7 +1,7 @@
 // The shell is illustrative. The lab draws the actual state and axes on top.
 function createOrbit(canvas, { figure = 0, camera, overlay, pair } = {}) {
     const ctx = canvas.getContext('2d');
-    if (!ctx) return { draw() {} };
+    if (!ctx) return { draw() {}, select() {} };
     const { PI, sin, cos } = Math;
     const tau = 2 * PI;
     let index = figure, time = 0, previous = 0, frame;
@@ -174,14 +174,11 @@ function createOrbit(canvas, { figure = 0, camera, overlay, pair } = {}) {
 
 if (byId('qubit')) {
     const art = createOrbit(byId('qubit'));
-    const names = ['Superposition', 'Entanglement', 'Interference'];
-    let index = 0;
-    function change(direction) {
-        index = (index + direction + names.length) % names.length;
-        byId('fig-number').textContent = 'Fig. 0' + (index + 1);
-        byId('fig-title').textContent = names[index];
-        art.select(index);
+    const figures = document.querySelectorAll('[data-figure]');
+    for (const button of figures) {
+        button.onclick = () => {
+            for (const item of figures) item.setAttribute('aria-pressed', item === button);
+            art.select(Number(button.dataset.figure));
+        };
     }
-    byId('next-fig').onclick = () => change(1);
-    byId('prev-fig').onclick = () => change(-1);
 }
