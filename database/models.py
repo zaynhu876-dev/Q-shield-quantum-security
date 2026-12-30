@@ -125,7 +125,7 @@ class SignatureNonce(db.Model):
     consumed_at = db.Column(db.DateTime, nullable=True)
     
     @classmethod
-    def create_unique_nonce(cls, experiment_id=None, max_retries=5):
+    def create_unique_nonce(cls, experiment_id=None, max_retries=5, *, commit=True):
         """
         Safely generates and persists a unique cryptographic nonce with transaction rollback.
         Guarantees no SQLite unique constraint crash.
@@ -139,18 +139,22 @@ class SignatureNonce(db.Model):
                 created_at=datetime.now(timezone.utc)
             )
             try:
-                db.session.add(nonce)
-                db.session.commit()
+                # A collision rolls back only this attempt, preserving the parent run.
+                with db.session.begin_nested():
+                    db.session.add(nonce)
+                    db.session.flush()
+                if commit:
+                    db.session.commit()
                 return nonce
             except IntegrityError:
-                db.session.rollback()
                 continue
         raise RuntimeError("Failed to generate unique signature nonce after max retries")
 
-    def consume(self):
+    def consume(self, *, commit=True):
         self.is_consumed = True
         self.consumed_at = datetime.now(timezone.utc)
-        db.session.commit()
+        if commit:
+            db.session.commit()
 
     def to_dict(self):
         return {

@@ -10,7 +10,7 @@ services:
         value: 3.11.9
       - key: SECRET_KEY
         generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
       - key: FLASK_ENV
         value: production
-      - key: GEMINI_API_KEY
-        sync: false

@@ -1,17 +1,4 @@
-/**
- * Q-SHIELD Signature 3D Quantum Network Globe Engine
- * Built with Three.js (WebGL) + Graceful 2D Vector Fallback
- * 
- * Centerpiece Features:
- * - Stylized 3D Quantum Network Sphere with subtle lat/long quantum grid & mesh nodes
- * - Distinct nodes: Alice (Signer), Bob (Verifier 1), Charlie (Verifier 2), Eve (Attacker)
- * - Animated quantum particles (continuous bright pulse) vs Classical packets (c0, c1 cubes)
- * - Dynamic Bell Entanglement bridge with pulsing wave
- * - 6-stage teleportation animation with clear stage indicators
- * - Authentic attack simulation: Intercept & Resend, Channel Manipulation, Replay, Forgery, Impersonation
- * - Smooth Orbit/Pan/Zoom camera controls with quick Reset View
- */
-
+// Optional globe view. The signal diagram stays available without WebGL.
 class QuantumNetwork3D {
     constructor(containerId, options = {}) {
         this.container = document.getElementById(containerId);
@@ -22,7 +9,6 @@ class QuantumNetwork3D {
             showCharlie: true
         }, options);
 
-        this.isWebGLSupported = false;
         this.scene = null;
         this.camera = null;
         this.renderer = null;
@@ -48,8 +34,8 @@ class QuantumNetwork3D {
         this.state = {
             scenario: "Legitimate Communication",
             noiseLevel: 0.02,
-            stage: 1, // 1 to 6
-            qber: 0.032,
+            stage: 1,
+            qber: null,
             threatStatus: "SECURE",
             pauliApplied: "Z",
             isPlaying: true,
@@ -68,21 +54,11 @@ class QuantumNetwork3D {
         this.globeGroup = null;
         this.threatAlertGroup = null;
 
-        this.init();
+        this.initThreeJS();
     }
 
-    init() {
-        if (!this.container) return;
-
-        this.isWebGLSupported = this.checkWebGLSupport();
-        if (this.isWebGLSupported && typeof THREE !== 'undefined') {
-            this.initThreeJS();
-        } else {
-            this.init2DFallback();
-        }
-    }
-
-    checkWebGLSupport() {
+    static isAvailable() {
+        if (typeof THREE === 'undefined') return false;
         try {
             const canvas = document.createElement('canvas');
             return !!(window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));
@@ -164,14 +140,6 @@ class QuantumNetwork3D {
             }, { threshold: 0.05 });
             this.observer.observe(this.container);
         }
-
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) {
-                this.isPaused = true;
-            } else if (!this.observer) {
-                this.isPaused = false;
-            }
-        });
 
         // Clock & loop
         this.clock = new THREE.Clock();
@@ -517,13 +485,13 @@ class QuantumNetwork3D {
 
         // Title (Node Name)
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 26px Inter, sans-serif';
+        ctx.font = 'bold 32px Inter, sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText(name.toUpperCase(), 50, 42);
 
         // Role with subtle identity glyph (at least 11-12px equivalent on screen)
         ctx.fillStyle = isEve ? '#fca5a5' : (color === 0x0f62fe ? '#93c5fd' : (color === 0x10b981 ? '#6ee7b7' : '#67e8f9'));
-        ctx.font = '600 18px "JetBrains Mono", monospace';
+        ctx.font = '600 22px "JetBrains Mono", monospace';
         ctx.fillText(roleGlyph || role, 30, 74);
 
         const texture = new THREE.CanvasTexture(canvas);
@@ -532,7 +500,7 @@ class QuantumNetwork3D {
         const sprite = new THREE.Sprite(spriteMat);
         sprite.position.copy(leaderOffset);
         sprite.position.y += 0.22;
-        sprite.scale.set(2.2, 0.72, 1);
+        sprite.scale.set(3.1, 1, 1);
         group.add(sprite);
 
         this.globeGroup.add(group);
@@ -860,6 +828,7 @@ class QuantumNetwork3D {
         dom.addEventListener('contextmenu', (e) => e.preventDefault());
 
         dom.addEventListener('wheel', (e) => {
+            if (document.activeElement !== this.container && !this.isFullscreen) return;
             e.preventDefault();
             this.cameraAngle.radius = Math.max(8.0, Math.min(26.0, this.cameraAngle.radius + e.deltaY * 0.015));
             this.updateCameraPosition();
@@ -867,9 +836,6 @@ class QuantumNetwork3D {
 
         // Touch Interaction: single finger orbit, pinch-to-zoom
         dom.addEventListener('touchstart', (e) => {
-            if (!this.touchInteractionActive && !this.isFullscreen) {
-                this.enableTouchInteraction();
-            }
             if (!this.touchInteractionActive && !this.isFullscreen) return;
 
             if (e.touches.length === 1) {
@@ -877,14 +843,6 @@ class QuantumNetwork3D {
                 this.isPinching = false;
                 this.prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
                 this.autoRotate = false;
-                const btn = document.getElementById('btn-auto-rotate');
-                if (btn) {
-                    btn.classList.remove('active');
-                    const pauseIcon = btn.querySelector('.icon-pause');
-                    const playIcon = btn.querySelector('.icon-play');
-                    if (pauseIcon) pauseIcon.style.display = 'none';
-                    if (playIcon) playIcon.style.display = 'block';
-                }
             } else if (e.touches.length === 2) {
                 this.isDragging = false;
                 this.isPinching = true;
@@ -945,7 +903,7 @@ class QuantumNetwork3D {
         // Tap outside to exit touch interaction
         document.addEventListener('pointerdown', (e) => {
             if (!this.touchInteractionActive || this.isFullscreen) return;
-            const card = this.container ? this.container.closest('.globe-viewport-card, .threat-canvas-wrapper, .threat-3d-panel') : null;
+            const card = this.container ? this.container.closest('.scene') : null;
             if (card && !card.contains(e.target)) {
                 this.disableTouchInteraction();
             }
@@ -957,11 +915,8 @@ class QuantumNetwork3D {
         if (this.renderer && this.renderer.domElement) {
             this.renderer.domElement.style.touchAction = 'none';
         }
-        const parent = this.container ? this.container.parentElement : null;
-        const overlay = (parent && parent.querySelector('.globe-touch-overlay, .touch-interact-overlay')) || document.getElementById('globe-touch-overlay');
-        if (overlay) overlay.style.display = 'none';
-        const activeBar = (parent && parent.querySelector('.globe-touch-active-bar')) || document.getElementById('globe-touch-active-bar');
-        if (activeBar && !this.isFullscreen) activeBar.style.display = 'flex';
+        document.getElementById('btn-touch-interact').hidden = true;
+        document.getElementById('btn-touch-done').hidden = false;
     }
 
     disableTouchInteraction() {
@@ -972,15 +927,8 @@ class QuantumNetwork3D {
         if (this.renderer && this.renderer.domElement) {
             this.renderer.domElement.style.touchAction = 'pan-y';
         }
-        const parent = this.container ? this.container.parentElement : null;
-        const overlay = (parent && parent.querySelector('.globe-touch-overlay, .touch-interact-overlay')) || document.getElementById('globe-touch-overlay');
-        if (overlay) overlay.style.display = 'block';
-        const activeBar = (parent && parent.querySelector('.globe-touch-active-bar')) || document.getElementById('globe-touch-active-bar');
-        if (activeBar) activeBar.style.display = 'none';
-    }
-
-    enableTouch() {
-        this.enableTouchInteraction();
+        document.getElementById('btn-touch-interact').hidden = false;
+        document.getElementById('btn-touch-done').hidden = true;
     }
 
     updateCameraPosition() {
@@ -1000,20 +948,7 @@ class QuantumNetwork3D {
         };
         this.cameraTarget.set(0, 0.15, 0);
         this.updateCameraPosition();
-        this.autoRotate = true;
-        const btn = document.getElementById('btn-auto-rotate');
-        if (btn) {
-            btn.classList.add('active');
-            const pauseIcon = btn.querySelector('.icon-pause');
-            const playIcon = btn.querySelector('.icon-play');
-            if (pauseIcon) pauseIcon.style.display = 'block';
-            if (playIcon) playIcon.style.display = 'none';
-        }
-    }
-
-    toggleAutoRotate() {
-        this.autoRotate = !this.autoRotate;
-        return this.autoRotate;
+        this.resize();
     }
 
     resize() {
@@ -1046,8 +981,12 @@ class QuantumNetwork3D {
     ============================================================ */
     animate() {
         this.animFrameId = requestAnimationFrame(this.animate);
-        if (this.isPaused) return; // Off-screen or tab backgrounded pause for maximum performance
-        const delta = this.clock.getDelta();
+        if (this.isPaused || document.hidden) return;
+        if (this.motion === false) {
+            this.renderer.render(this.scene, this.camera);
+            return;
+        }
+        const delta = Math.min(.05, this.clock.getDelta());
         const elapsed = this.clock.getElapsedTime();
 
         // 1. Idle Globe Rotation
@@ -1214,12 +1153,12 @@ class QuantumNetwork3D {
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 26px Inter, sans-serif';
+        ctx.font = 'bold 32px Inter, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText(title.toUpperCase(), 50, 42);
+        ctx.fillText(title.toUpperCase(), 50, 42, 235);
 
         ctx.fillStyle = roleColor;
-        ctx.font = '600 18px "JetBrains Mono", monospace';
+        ctx.font = '600 22px "JetBrains Mono", monospace';
         ctx.fillText(role, 30, 74);
 
         const tex = new THREE.CanvasTexture(canvas);
@@ -1314,8 +1253,7 @@ class QuantumNetwork3D {
         // Rebuild 3D channels for the selected scenario
         this.rebuildChannels();
 
-        // Update active badge in UI if container has elements
-        this.updateStageUI(this.state.stage);
+
     }
 
     updateChannelAppearance() {
@@ -1498,58 +1436,7 @@ class QuantumNetwork3D {
             }
         }
 
-        // Update Stage text overlay if present
-        this.updateStageUI(this.state.stage);
-    }
 
-    updateStageUI(stageNum) {
-        const scenario = this.state.scenario;
-        let st4Text = "04 CLASSICAL FEED (c₀, c₁): Transmitting bits over classical channel";
-        let st5Text = "05 PAULI CORRECTION: Bob applying conditional unitary correction";
-
-        if (scenario === "Intercept & Resend") {
-            st4Text = "04 ATTACK VECTOR ACTIVE: Eve intercepting channel qubit q₂";
-            st5Text = "05 INTERCEPTION COLLAPSE: Eve projective measurement collapses state";
-        } else if (scenario === "Channel Manipulation") {
-            st4Text = "04 ATTACK VECTOR ACTIVE: Injecting depolarizing noise into channel";
-            st5Text = "05 CHANNEL DISTURBANCE: Environmental decoherence perturbing channel";
-        } else if (scenario === "Signature Forgery") {
-            st4Text = "04 ATTACK VECTOR ACTIVE: Transmitting altered forged signature payload";
-            st5Text = "05 CHANNEL INSPECTION: Evaluating basis mismatch under forgery";
-        } else if (scenario === "Replay Attack") {
-            st4Text = "04 ATTACK VECTOR ACTIVE: Re-transmitting captured token (nonce check)";
-            st5Text = "05 TOKEN INSPECTION: SQLite nonce ledger evaluating replay";
-        } else if (scenario === "Impersonation") {
-            st4Text = "04 ATTACK VECTOR ACTIVE: Unauthorized signer attempting communication";
-            st5Text = "05 IDENTITY VERIFICATION: Verifying signer key material parity";
-        }
-
-        const stageTitles = {
-            1: "01 STATE PREPARATION: Alice preparing secret signature state |ψ⟩",
-            2: "02 BELL ENTANGLEMENT: Generating Bell Pair |Φ⁺⟩ on (q₁, q₂)",
-            3: "03 QUANTUM TRANSMISSION: Transmitting state through channel",
-            4: st4Text,
-            5: st5Text,
-            6: "06 RECEPTION: Bob receiving transmitted quantum state",
-            7: "07 VERIFICATION: Bob & Charlie cross-verifying signature parity",
-            8: "08 STATISTICAL ANALYSIS: Evaluating QBER against 11.0% cutoff limit",
-            9: "09 FINAL SECURITY DECISION: Deterministic verdict calculated"
-        };
-
-        const stageTextEl = document.getElementById('overlay-stage-text') || document.getElementById('current-stage-title') || document.getElementById('lab-overlay-stage');
-        if (stageTextEl) {
-            stageTextEl.textContent = stageTitles[stageNum] || stageTitles[1];
-        }
-
-        // Highlight active step item
-        document.querySelectorAll('.stage-step-btn').forEach(btn => {
-            const stepId = parseInt(btn.getAttribute('data-step') || "0");
-            if (stepId === stageNum) {
-                btn.classList.add('active');
-            } else {
-                btn.classList.remove('active');
-            }
-        });
     }
 
     triggerExperiment(expData) {
@@ -1562,33 +1449,6 @@ class QuantumNetwork3D {
         }
         this.setScenario(this.state.scenario);
         this.setStage(9);
-    }
-
-    /* ============================================================
-       9. 2D VECTOR FALLBACK (Graceful Degraded Mode)
-    ============================================================ */
-    init2DFallback() {
-        this.container.innerHTML = `
-            <div style="width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #080c14; color: #94a3b8; font-family: 'JetBrains Mono', monospace; padding: 20px;">
-                <svg width="600" height="260" viewBox="0 0 600 260" style="max-width: 100%;">
-                    <!-- Background Grid -->
-                    <circle cx="300" cy="130" r="100" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4,4"/>
-                    <!-- Quantum Channels -->
-                    <path d="M 120 130 Q 300 80 480 130" fill="none" stroke="#00f0ff" stroke-width="3"/>
-                    <path d="M 120 130 Q 300 40 480 130" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="6,4"/>
-                    <!-- Alice Node -->
-                    <circle cx="120" cy="130" r="18" fill="#0f62fe"/>
-                    <text x="120" y="170" fill="#ffffff" font-size="12" text-anchor="middle">ALICE (SIGNER)</text>
-                    <!-- Bob Node -->
-                    <circle cx="480" cy="130" r="18" fill="#10b981"/>
-                    <text x="480" y="170" fill="#ffffff" font-size="12" text-anchor="middle">BOB (VERIFIER)</text>
-                    <!-- Eve Node -->
-                    <circle cx="300" cy="80" r="14" fill="#ef4444"/>
-                    <text x="300" y="60" fill="#f87171" font-size="11" text-anchor="middle">EVE (ADVERSARY)</text>
-                </svg>
-                <p style="margin-top: 10px; font-size: 13px;">[WebGL 2D Vector Projection Active]</p>
-            </div>
-        `;
     }
 }
 

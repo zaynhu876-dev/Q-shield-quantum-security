@@ -1,127 +1,82 @@
-/**
- * Q-SHIELD Common Utilities, Theme Management & Toast Notifications
- */
+const byId = id => document.getElementById(id);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 
-// Theme Management
-function getCurrentTheme() {
-    return document.documentElement.getAttribute('data-theme') || 'dark';
-}
-
-function setTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
+async function api(path, body) {
+    const options = body === undefined ? {} : {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+    };
+    let response;
     try {
-        localStorage.setItem('qshield_theme', theme);
-    } catch (e) {
-        console.warn('Could not save theme to localStorage:', e);
+        response = await fetch('/api/' + path, options);
+    } catch {
+        throw new Error('Could not reach Q-Shield. Check your connection and try again.');
     }
-    window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
-}
-
-function toggleTheme() {
-    const current = getCurrentTheme();
-    const next = current === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-}
-
-// Listen for system theme changes if user has no saved preference
-try {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    mediaQuery.addEventListener('change', (e) => {
-        try {
-            if (!localStorage.getItem('qshield_theme')) {
-                setTheme(e.matches ? 'dark' : 'light');
-            }
-        } catch (err) {
-            setTheme(e.matches ? 'dark' : 'light');
-        }
-    });
-} catch (e) {}
-
-// Global Exposure
-window.toggleTheme = toggleTheme;
-window.setTheme = setTheme;
-window.getCurrentTheme = getCurrentTheme;
-
-// Toast Notifications
-function showToast(message, type = 'info') {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-    
-    const toast = document.createElement('div');
-    toast.className = `toast toast-${type}`;
-    
-    let iconSvg = '';
-    if (type === 'success') {
-        iconSvg = '<svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--success, #22D3EE)" stroke-width="2" fill="none"><polyline points="20 6 9 17 4 12"></polyline></svg>';
-    } else if (type === 'error') {
-        iconSvg = '<svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--danger, #F43F5E)" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>';
-    } else {
-        iconSvg = '<svg viewBox="0 0 24 24" width="18" height="18" stroke="var(--accent, #3B82F6)" stroke-width="2" fill="none"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>';
+    const data = await response.json().catch(() => null);
+    if (response.status === 401 && path !== 'login') {
+        location.reload();
+        throw new Error('Your session has expired. Sign in again.');
     }
-    
-    toast.innerHTML = `
-        ${iconSvg}
-        <span class="toast-msg">${message}</span>
-    `;
-    
-    container.appendChild(toast);
-    
-    setTimeout(() => {
-        toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(10px)';
-        setTimeout(() => toast.remove(), 300);
-    }, 4000);
+    if (!response.ok || !data) throw new Error(data?.error || 'The request failed. Please try again.');
+    return data;
 }
 
-async function handleLogout() {
-    try {
-        const res = await fetch('/api/logout', { method: 'POST' });
-        const data = await res.json();
-        window.location.href = data.redirect || '/login';
-    } catch (e) {
-        window.location.href = '/login';
-    }
+let toastTimeout;
+function showToast(message) {
+    byId('toast').textContent = message;
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => byId('toast').textContent = '', 4200);
 }
 
-// Mobile Navigation Drawer Toggle with full a11y & escape listener
-function toggleMobileNav() {
-    const drawer = document.getElementById('mobile-nav-drawer');
-    const backdrop = document.getElementById('mobile-nav-backdrop');
-    const btn = document.getElementById('mobile-hamburger-btn');
-    if (!drawer) return;
-    
-    const isOpen = drawer.classList.contains('open');
-    if (isOpen) {
-        drawer.classList.remove('open');
-        drawer.setAttribute('aria-hidden', 'true');
-        if (backdrop) backdrop.classList.remove('open');
-        if (btn) {
-            btn.classList.remove('active');
-            btn.setAttribute('aria-expanded', 'false');
-        }
-        document.body.style.overflow = '';
-    } else {
-        drawer.classList.add('open');
-        drawer.setAttribute('aria-hidden', 'false');
-        if (backdrop) backdrop.classList.add('open');
-        if (btn) {
-            btn.classList.add('active');
-            btn.setAttribute('aria-expanded', 'true');
-        }
-        document.body.style.overflow = 'hidden';
-    }
+const theme = byId('theme');
+function updateThemeLabel() {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    theme.title = 'Switch to ' + next + ' theme';
+    theme.setAttribute('aria-label', theme.title);
 }
+updateThemeLabel();
+theme.onclick = () => {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('qshield_theme', root.dataset.theme); } catch {}
+    updateThemeLabel();
+};
 
-// Global keydown listener for Escape key to close mobile nav
-document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-        const drawer = document.getElementById('mobile-nav-drawer');
-        if (drawer && drawer.classList.contains('open')) {
-            toggleMobileNav();
+const menu = byId('menu');
+const nav = byId('nav');
+function setMenu(open) {
+    menu.setAttribute('aria-expanded', String(open));
+    nav.classList.toggle('open', open);
+    if (open) nav.querySelector('a').focus();
+}
+menu.onclick = () => setMenu(!nav.classList.contains('open'));
+document.addEventListener('click', event => {
+    if (!menu.contains(event.target)) setMenu(false);
+    if (event.target.closest('[data-close]')) event.target.closest('dialog').close();
+    if (event.target.matches('dialog')) {
+        const { left, right, top, bottom } = event.target.getBoundingClientRect();
+        if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
+            event.target.close();
         }
     }
 });
+document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && nav.classList.contains('open')) {
+        setMenu(false);
+        menu.focus();
+    }
+});
+document.addEventListener('focusin', event => {
+    if (!event.target.closest('.navbar')) setMenu(false);
+});
+byId('logout')?.addEventListener('click', async () => {
+    try { location.replace((await api('logout', {})).redirect); }
+    catch (error) { showToast(error.message); }
+});
+window.addEventListener('pageshow', event => {
+    if (event.persisted) location.reload();
+});
 
-window.toggleMobileNav = toggleMobileNav;
-
+function updateRange(input, label) {
+    input.style.setProperty('--position', (input.valueAsNumber - input.min) / (input.max - input.min) * 100 + '%');
+    input.setAttribute('aria-valuetext', label);
+}

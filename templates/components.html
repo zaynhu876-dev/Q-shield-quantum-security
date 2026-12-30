@@ -1,0 +1,80 @@
+{% from 'icons.html' import icon %}
+{% macro scene(kind) %}
+{% set network = kind == 'network' %}
+<div id="{{ kind }}-scene" class="scene">
+    <div class="scene-bar row between">
+        <strong>{{ 'Quantum network' if network else 'Bloch sphere' }}</strong>
+        <div class="row">
+            {% if network %}
+            <button type="button" class="btn small" id="view-toggle" aria-pressed="false">{{ icon('cube',16) }} 3D</button>
+            <button type="button" class="btn small" id="btn-touch-interact">Rotate</button>
+            <button type="button" class="btn small" id="btn-touch-done" hidden>Done</button>
+            {% else %}
+            <span class="hint drag-hint">Drag to rotate</span>
+            {% endif %}
+            <button type="button" class="icon-btn reset" aria-label="Reset {{ kind }} camera" title="Reset camera">{{ icon('refresh',18) }}</button>
+            <button type="button" class="icon-btn expand" aria-label="Toggle {{ kind }} fullscreen" title="Toggle fullscreen">{{ icon('expand',18) }}</button>
+        </div>
+    </div>
+    {% if network %}
+    <div id="signal" class="viewport" role="img" aria-label="Alice signs a state, Bob receives it and Charlie illustrates a second verifier.">
+        <canvas aria-hidden="true"></canvas>
+        {% for name, role in [('Alice','Signer'), ('Bob','Receiver'), ('Charlie','Verifier')] %}
+        <div class="station" id="{{ name|lower }}" aria-hidden="true">
+            <span>{{ icon(['wave','pulse','shield'][loop.index0],22) }}</span>
+            <strong>{{ name }}</strong>{{ role }}
+        </div>
+        {% endfor %}
+        <span class="bits" aria-hidden="true">c₀ &nbsp;c₁</span>
+        <span id="event-marker" aria-hidden="true" hidden></span>
+    </div>
+    {% endif %}
+    <div id="{{ kind }}" class="viewport" {% if network %}hidden{% endif %} role="group" tabindex="0" aria-label="{{ 'Alice sends a state to Bob. Charlie represents an additional verifier.' if network else 'Qubit state vector on a Bloch sphere.' }} Use arrow keys to rotate and plus or minus to zoom."></div>
+    {% if network %}
+    <div class="legend row wrap-items"><span>Quantum link</span><span>Classical bits</span><span>Verifier</span></div>
+    {% else %}
+    <div class="coords row wrap-items" aria-live="polite">
+        <span>θ <b id="coord-theta">0 rad</b></span><span>φ <b id="coord-phi">0 rad</b></span>
+        <span>XYZ <b id="coord-xyz">(0, 0, 1)</b></span>
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro visuals(bloch=true) %}
+<script src="/static/vendor/three.r128.min.js"></script>
+<script src="/static/js/quantum_network_3d.js"></script>
+{% if bloch %}
+<script src="/static/js/orbit.js"></script>
+<script src="/static/js/bloch.js"></script>
+{% endif %}
+<script src="/static/js/signal.js"></script>
+<script src="/static/js/scene.js"></script>
+{% endmacro %}
+
+{% macro report() %}
+<div class="stack" id="report" hidden>
+    <div class="row between wrap-items"><strong id="run-name"></strong><span id="run-status" class="status"></span></div>
+    <p class="hint" id="run-info"></p>
+    <p id="run-reason"></p>
+    <dl class="readings">
+        {% for id, label in [('qber','Observed QBER'), ('expected','Expected error'), ('z','Z-score'), ('verdict','Verification')] %}
+        <div><dt>{{ label }}</dt><dd id="run-{{ id }}"></dd></div>
+        {% endfor %}
+    </dl>
+    <h3>Bob’s measurements</h3>
+    <div class="stack">
+        {% for bit in [0, 1] %}
+        <div class="row counts">
+            <span>Bit {{ bit }}</span>
+            <meter id="bar-{{ bit }}" aria-label="Count of {{ bit }} bits"></meter>
+            <span id="count-{{ bit }}"></span>
+        </div>
+        {% endfor %}
+    </div>
+    <details>
+        <summary>Audit details</summary>
+        <dl class="audit" id="audit"></dl>
+    </details>
+</div>
+{% endmacro %}

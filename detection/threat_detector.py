@@ -12,7 +12,6 @@ def evaluate_threat(
     """
     Deterministic Quantum Threat Detection Engine.
     
-    STRICTLY NON-AI/ML:
     Uses projective measurement counts, observed QBER, binomial standard error,
     and physics-based security bounds to classify threats.
     
@@ -30,53 +29,35 @@ def evaluate_threat(
             "reason": replay_reason or "Cryptographic nonce was previously consumed. Replay attack prevented by anti-replay ledger."
         }
         
-    # 2. Forgery Check
-    if attack_type == "Signature Forgery":
+    # These demonstrations supply a known scenario. Do not claim a measured
+    # threshold was crossed, or a specific identity determined, from that label.
+    scenarios = {
+        "Signature Forgery": ("SIGNATURE INVALID", "The scenario substitutes a signature state."),
+        "Impersonation": ("ATTACK DETECTED", "The scenario models an unrecognized signer."),
+        "Intercept & Resend": ("ATTACK DETECTED", "The scenario includes an intermediate measurement."),
+        "Channel Manipulation": ("ATTACK DETECTED", "The scenario models a disturbed channel."),
+    }
+    if attack_type in scenarios:
+        status, description = scenarios[attack_type]
         return {
-            "threat_status": "SIGNATURE INVALID",
+            "threat_status": status,
             "verification_result": "FAILED",
             "reason": (
-                f"Signature Forgery Detected: Signature state was tampered or inverted. "
-                f"Observed QBER ({qber * 100:.2f}%) deviates by {z_score:.1f} sigma from expected baseline. "
-                "Projective verification measurement does not match Alice's private key basis."
-            )
+                f"{description} This verdict follows the selected scenario. "
+                f"Measured QBER was {qber:.2%} against an expected {expected_error:.2%}."
+            ),
         }
-        
-    # 3. Impersonation Check
-    if attack_type == "Impersonation":
-        return {
-            "threat_status": "ATTACK DETECTED",
-            "verification_result": "FAILED",
-            "reason": (
-                f"Impersonation Detected: Signer identity authentication failed. "
-                f"Entanglement correlation index does not match registered signer credentials (QBER: {qber * 100:.2f}%, {z_score:.1f} sigma deviation)."
-            )
-        }
-        
-    # 4. Intercept & Resend Check
-    if attack_type == "Intercept & Resend":
+
+    if qber > QBER_SECURITY_CUTOFF:
         return {
             "threat_status": "ATTACK DETECTED",
             "verification_result": "FAILED",
             "reason": (
-                f"Intercept & Resend Attack Detected: Channel entanglement collapse detected. "
-                f"Observed QBER ({qber * 100:.2f}%) exceeds security cutoff ({QBER_SECURITY_CUTOFF * 100:.1f}%) "
-                f"with a severe {z_score:.1f} sigma deviation from expected channel noise ({expected_error * 100:.2f}%)."
-            )
+                f"The measured error rate of {qber:.2%} exceeds the model cutoff of "
+                f"{QBER_SECURITY_CUTOFF:.0%}. Channel noise can also cause this result."
+            ),
         }
-        
-    # 5. Channel Manipulation Check (or severe QBER breach > 11%)
-    if attack_type == "Channel Manipulation" or qber > QBER_SECURITY_CUTOFF:
-        return {
-            "threat_status": "ATTACK DETECTED",
-            "verification_result": "FAILED",
-            "reason": (
-                f"Quantum Channel Manipulation / Excessive Decoherence Detected: "
-                f"QBER of {qber * 100:.2f}% breached the critical security threshold ({QBER_SECURITY_CUTOFF * 100:.1f}%). "
-                f"Statistical deviation: {z_score:.1f} sigma."
-            )
-        }
-        
+
     # 6. Statistical Anomaly (> 3.5 sigma when not legitimate baseline)
     if z_score >= 3.5 and attack_type != "Legitimate Communication":
         return {
@@ -104,7 +85,7 @@ def evaluate_threat(
         "threat_status": "SECURE",
         "verification_result": "SUCCESS",
         "reason": (
-            f"Quantum signature successfully verified. Observed QBER ({qber * 100:.2f}%) is within expected "
-            f"channel noise tolerance ({expected_error * 100:.2f}% +/- {z_score:.1f} sigma). Teleportation integrity confirmed."
+            f"The baseline passed the simulation checks. The measured error rate was "
+            f"{qber:.2%} against an expected {expected_error:.2%}."
         )
     }

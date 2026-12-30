@@ -1,0 +1,135 @@
+@font-face {
+    font-family: Newsreader;
+    src: url(/static/vendor/newsreader.woff2) format('woff2');
+    font-weight: 200 800;
+    font-style: italic;
+    font-display: swap;
+}
+.landing {
+    overflow: clip;
+    background: radial-gradient(ellipse 45% 60% at 74% 40%, #4c53dc18, transparent);
+}
+.hero {
+    display: flex;
+    align-items: center;
+    min-height: clamp(535px, 44vw, 680px);
+    padding-block: 56px;
+    position: relative;
+}
+.hero-copy { z-index: 1; width: 57%; pointer-events: none }
+.hero-copy a, .hero-copy button, .hero-copy p, .hero-copy h1 { pointer-events: auto }
+.badge { letter-spacing: .12em; font-size: .74rem; font-weight: 500 }
+.badge svg { stroke-width: 2.3 }
+.hero h1 {
+    margin: 26px 0 18px;
+    font: 590 clamp(2.7rem, 5vw, 4.65rem)/1.09 var(--title);
+    letter-spacing: -.058em;
+    text-wrap: initial;
+}
+.hero em {
+    display: inline-block;
+    margin-top: .105em;
+    font: italic 370 1.21em/1 Newsreader, 'Times New Roman', serif;
+    letter-spacing: -.047em;
+    color: var(--accent);
+}
+.hero-copy > p { max-width: min(92%, 480px); font-size: clamp(1rem,1.24vw,1.17rem); line-height: 1.7; text-wrap: pretty }
+.hero-actions { gap: 14px; margin-top: 30px }
+.hero-actions .btn { min-height: 52px; padding: 0 22px; font-size: .975rem; gap: 12px }
+.hero-actions .btn:not(.primary) { background: transparent; border-color: color-mix(in srgb,var(--edge) 65%,transparent) }
+.hero-actions .btn:not(.primary):hover { background: var(--raised); border-color: var(--edge) }
+.hero-actions .primary svg { transition: transform .2s }
+.hero-actions .primary:hover svg { transform: translateX(3px) }
+.hero-copy > p.hero-note { display: flex; align-items: center; gap: 8px; font-size: .805rem; margin-top: 16px; color: var(--soft) }
+.orbit { margin: 0; position: absolute; width: 57.4%; right: -5%; display: grid; justify-items: center }
+#qubit { width: 100%; height: auto; aspect-ratio: 820/660; display: block; pointer-events: none }
+.orbit figcaption { margin-top: -6%; position: relative; z-index: 2; gap: 12px }
+#fig-label { display: flex; align-items: baseline; gap: 9px; color: var(--muted); font: 500 .74rem var(--mono) }
+#fig-number { text-transform: uppercase; color: var(--soft); font-size: .668rem; letter-spacing: .075em }
+#fig-title { min-width: 13ch }
+.figure-controls { gap: 1px; border-left: 1px solid var(--line); padding-left: 8px }
+.figure-controls .icon-btn { color: var(--muted); min-height: 32px; width: 32px; border-radius: 50% }
+.figure-controls .icon-btn:hover { color: var(--accent) }
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+    padding: 27px 0;
+    border-block: 1px solid var(--line);
+}
+.stats div { display: flex; flex-direction: column-reverse; position: relative; padding-left: 34% }
+.stats div + div { border-left: 1px solid var(--line) }
+.stats dt { font-size: .875rem; color: var(--muted); margin-top: 3px }
+.stats dd { font-weight: 620; font-size: clamp(1.3rem, 2vw, 1.85rem); letter-spacing: -.04em }
+.stats svg { position: absolute; left: 15%; top: 50%; transform: translateY(-50%); color: var(--accent); stroke-width: 1.4 }
+.intro { padding-block: clamp(68px,7vw,110px) 28px }
+.intro h2 { margin: 12px 0 32px; font-size: clamp(2rem,3.3vw,3rem); font-weight: 590; letter-spacing: -.05em }
+.steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(22px,3.9vw,70px) }
+.step-sketch {
+    color: var(--accent); padding-block: 19px;
+    background: radial-gradient(ellipse at center, #7474ff14, transparent 75%),
+                radial-gradient(var(--line) .7px,transparent 1px) 0 0 / 15px 15px;
+    border-block: 1px solid var(--line); margin-bottom: 24px;
+}
+.step-sketch svg { width: 100%; max-height: 145px }
+.steps h3 { font-size: clamp(1.1rem, 1.5vw, 1.35rem); margin: 9px 0 13px }
+.intro p { font-size: .97rem; line-height: 1.75 }
+.scenarios { display: grid; grid-template-columns: 41% minmax(0,1fr); gap: 11%; padding-bottom: 56px }
+.scenarios .btn { margin-top: 24px }
+.scenarios details { padding: 0 4px 0 0 }
+.scenarios details:last-child { border-bottom: 1px solid var(--line) }
+.scenarios summary { display: flex; align-items: center; justify-content: space-between; padding-block: 21px; font-weight: 500 }
+.scenarios summary::-webkit-details-marker { display: none }
+.scenarios summary svg { color: var(--accent) }
+.scenarios details[open] svg:not(button svg) { transform: rotate(45deg) }
+.scenarios details[open] { padding-bottom: 26px }
+.scenarios details p { padding: 0 }
+.scenarios .text-btn { margin-top: 14px }
+@media (max-width: 1180px) {
+    .stats svg { left: 10% }
+    .stats div { padding-left: 28% }
+    .hero h1 { font-size: 5.25vw }
+}
+@media (max-width: 1000px) {
+    .hero { min-height: clamp(440px, 52vw, 525px); padding: 42px 0 }
+    .hero h1 { margin: 20px 0 14px }
+    .hero p { font-size: .95rem; max-width: 88% }
+    .hero-actions .btn { padding: 0 15px; font-size: .9rem; min-height: 48px; gap: 8px }
+    .stats dt { font-size: .78rem }
+    .stats svg { width: 22px; left: 8% }
+    .stats div { padding-left: 25% }
+    .steps { gap: 24px }
+}
+@media (max-width: 800px) {
+    .stats { grid-template-columns: repeat(2,1fr); row-gap: 26px }
+    .stats div:nth-child(3) { border-left: none }
+    .steps { grid-template-columns: 1fr; gap: 40px }
+    .scenarios { grid-template-columns: 1fr; gap: 36px }
+    .step-sketch svg { max-height: 115px }
+    .intro { max-width: 620px }
+}
+@media (max-width: 700px) {
+    .hero { flex-direction: column; text-align: center; padding: 44px 0 26px; min-height: auto }
+    .hero-copy { width: 100% }
+    .hero h1 { font-size: min(10.05vw,3.6rem); line-height: 1.16; margin: 17px 0 10px }
+    .hero-copy > p { margin-inline: auto; max-width: min(99%,426px); text-wrap: balance }
+    .hero-copy > p.hero-note { justify-content: center; margin-top: 13px; font-size: .75rem }
+    .badge { font-size: .67rem }
+    .hero-actions { justify-content: center; gap: 10px; margin-top: 22px }
+    .orbit { position: relative; right: 0; width: min(117%, 480px); margin-top: -1% }
+    .orbit figcaption { margin-top: -7% }
+    .figure-controls { gap: 4px }
+    .figure-controls .icon-btn { min-height: 38px; width: 38px }
+    .stats svg { left: 7%; width: 20px }
+    .stats div { padding-left: 24% }
+    .stats dd { font-size: 1.14rem }
+    .stats dt { font-size: .75rem }
+}
+@media (max-width: 380px) {
+    .hero-actions .btn { padding-inline: 11px; font-size: .84rem }
+    .hero-copy > p { font-size: .875rem; text-wrap: pretty }
+    .orbit figcaption { gap: 6px }
+    .figure-controls { gap: 1px }
+    .stats div { padding-left: 20% }
+    .stats svg { left: 5%; width: 16px }
+    .stats dt { font-size: .7rem }
+}

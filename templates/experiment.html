@@ -1,359 +1,76 @@
 {% extends "base.html" %}
-
-{% block title %}Threat Detection Workspace | Q-SHIELD{% endblock %}
-
-{% block head %}
-<!-- Three.js for 3D Quantum Network & Attack Simulator -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-{% endblock %}
-
+{% from 'components.html' import scene, visuals, report %}
+{% block title %}Threat detection · Q-Shield{% endblock %}
 {% block content %}
-<div class="editorial-page threat-page">
-
-    <!-- Top Investigation Header -->
-    <header class="threat-header">
-        <div class="threat-header-left">
-            <div class="kicker-pill">
-                <span class="kicker-dot"></span>
-                <span class="kicker-text">CYBERSECURITY INVESTIGATION WORKSPACE</span>
-            </div>
-            <h1 class="threat-title">QUANTUM THREAT DETECTION & AUDIT</h1>
-            <p class="threat-subtitle">
-                Inject adversarial attack vectors into the quantum digital signature channel, evaluate state collapse, 
-                and verify statistical anomaly detection against theoretical cutoffs.
-            </p>
-        </div>
-
-        <div class="threat-header-right">
-            <a href="{{ url_for('dashboard.history_view') }}" class="btn btn-outline btn-sm">
-                View Audit History →
-            </a>
-        </div>
+<div class="wrap page stack">
+    <header class="row between wrap-items">
+        <div><span class="eyebrow">Experiment setup</span><h1>Threat detection</h1></div>
+        <a href="/history" class="btn small">{{ icon('history',18) }} History</a>
     </header>
-
-    <!-- ============================================================
-         SCENARIO SELECTION BAR
-    ============================================================ -->
-    <section class="scenario-selector-section">
-        <div class="scenario-grid">
-            <button class="scenario-btn active" data-scenario="Legitimate Communication" onclick="selectScenario('Legitimate Communication')">
-                <span class="sc-num">01</span>
-                <span class="sc-name">LEGITIMATE</span>
-                <span class="sc-badge badge-sec">Baseline Secure</span>
-            </button>
-
-            <button class="scenario-btn" data-scenario="Intercept & Resend" onclick="selectScenario('Intercept & Resend')">
-                <span class="sc-num">02</span>
-                <span class="sc-name">INTERCEPT & RESEND</span>
-                <span class="sc-badge badge-thr">Eve Projective Tap</span>
-            </button>
-
-            <button class="scenario-btn" data-scenario="Signature Forgery" onclick="selectScenario('Signature Forgery')">
-                <span class="sc-num">03</span>
-                <span class="sc-name">SIGNATURE FORGERY</span>
-                <span class="sc-badge badge-thr">Altered Payload</span>
-            </button>
-
-            <button class="scenario-btn" data-scenario="Replay Attack" onclick="selectScenario('Replay Attack')">
-                <span class="sc-num">04</span>
-                <span class="sc-name">REPLAY ATTACK</span>
-                <span class="sc-badge badge-warn">Nonce Reuse</span>
-            </button>
-
-            <button class="scenario-btn" data-scenario="Impersonation" onclick="selectScenario('Impersonation')">
-                <span class="sc-num">05</span>
-                <span class="sc-name">IMPERSONATION</span>
-                <span class="sc-badge badge-thr">Untrusted Signer</span>
-            </button>
-
-            <button class="scenario-btn" data-scenario="Channel Manipulation" onclick="selectScenario('Channel Manipulation')">
-                <span class="sc-num">06</span>
-                <span class="sc-name">CHANNEL MANIPULATION</span>
-                <span class="sc-badge badge-warn">Noise Injection</span>
-            </button>
-        </div>
-    </section>
-
-    <!-- ============================================================
-         MAIN INVESTIGATION LAYOUT:
-         [ LARGE 3D QUANTUM NETWORK ] | [ ATTACK CONFIGURATION ]
-    ============================================================ -->
-    <section class="threat-main-grid">
-
-        <!-- 3D Quantum Network Viewport (Dark Visualization Panel) -->
-        <div class="threat-3d-panel" id="threat-3d-panel">
-            <!-- 1) Status row: PROTOCOL STAGE label above full-width status pill with small status dot -->
-            <div class="threat-status-row">
-                <span class="threat-status-label">PROTOCOL STAGE</span>
-                <div class="threat-status-pill">
-                    <span class="threat-status-dot status-dot-cyan" id="threat-status-dot"></span>
-                    <span id="lab-overlay-stage" class="threat-status-text">Ready for Security Experiment</span>
+    <div class="workbench">
+        <form class="panel stack" id="experiment-form">
+            <fieldset id="settings" class="stack">
+                <div class="row between">
+                    <h2>{{ icon('sliders') }} Configuration</h2>
+                    <button class="text-btn" type="reset">Reset</button>
                 </div>
-            </div>
-
-            <!-- 2) Canvas Container -->
-            <div class="threat-canvas-wrapper" id="threat-canvas-wrapper">
-                <div id="lab-quantum-3d-canvas" class="threat-canvas"></div>
-
-                <!-- Tap to interact hint overlay (Mobile touch protection) -->
-                <div class="touch-interact-overlay" id="touch-interact-overlay" onclick="enableTouchInteraction(event)">
-                    <span class="touch-hint-touch">Tap to interact with 3D Globe</span>
-                    <span class="touch-hint-desktop">Drag to rotate</span>
-                </div>
-
-                <!-- 3) Fullscreen button at top-right of canvas -->
-                <button type="button" class="canvas-ctrl-btn canvas-ctrl-fullscreen" id="btn-fullscreen-threat" onclick="toggleThreatFullscreen()" aria-label="Toggle fullscreen" title="Toggle Fullscreen">
-                    <svg class="icon-expand" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg>
-                    <svg class="icon-compress" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"></path></svg>
-                </button>
-
-                <!-- Bottom-right: 44x44px circular control buttons (Reset view & Auto-rotate) with 12px margin -->
-                <div class="canvas-ctrl-bottom-right">
-                    <button type="button" class="canvas-ctrl-btn" id="btn-reset-view" onclick="resetThreatView()" aria-label="Reset view" title="Reset view">
-                        <!-- rotate-ccw icon -->
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><polyline points="3 3 3 8 8 8"></polyline></svg>
-                    </button>
-                    <button type="button" class="canvas-ctrl-btn active" id="btn-auto-rotate" onclick="toggleThreatAutoRotate()" aria-label="Auto-rotate" title="Auto-rotate">
-                        <!-- play/pause icon -->
-                        <svg class="icon-pause" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
-                        <svg class="icon-play" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                    </button>
-                </div>
-            </div>
-
-            <!-- 4) Legend: moved OUT of canvas into a separate row below it as a compact 2-column card -->
-            <div class="threat-legend-card">
-                <div class="threat-legend-grid">
-                    <div class="legend-grid-item">
-                        <span class="legend-sample dot-alice">●</span>
-                        <span class="legend-text">Alice (Signer)</span>
-                    </div>
-                    <div class="legend-grid-item">
-                        <span class="legend-sample dot-bob">●</span>
-                        <span class="legend-text">Bob (Verifier 1)</span>
-                    </div>
-                    <div class="legend-grid-item">
-                        <span class="legend-sample dot-charlie">●</span>
-                        <span class="legend-text">Charlie (Verifier 2)</span>
-                    </div>
-                    <div class="legend-grid-item" title="Appears during attack scenarios">
-                        <span class="legend-sample dot-eve">●</span>
-                        <span class="legend-text">Eve (Adversary Intercept)</span>
-                    </div>
-                    <div class="legend-grid-item">
-                        <span class="legend-sample line-quantum">━</span>
-                        <span class="legend-text">Quantum Arc</span>
-                    </div>
-                    <div class="legend-grid-item">
-                        <span class="legend-sample line-classical">- -</span>
-                        <span class="legend-text">Classical Feed</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Attack Configuration Sidebar -->
-        <div class="threat-config-panel">
-            <div class="config-header">
-                <span class="config-title">ATTACK CONFIGURATION</span>
-                <span id="pipeline-overall-status" class="config-status font-mono">STANDBY</span>
-            </div>
-
-            <form id="experiment-form" onsubmit="handleRunExperiment(event)">
-                <input type="hidden" id="attack_type" name="attack_type" value="Legitimate Communication">
-
-                <!-- Scenario Callout -->
-                <div class="threat-scenario-box">
-                    <span class="sc-box-label">ATTACK VECTOR MODEL</span>
-                    <p id="attack-info-text" class="sc-box-desc">
-                        Alice teleports valid signature state |ψ⟩ to Bob and Charlie over quantum channel with calibrated background noise.
-                    </p>
-                </div>
-
-                <!-- Simulation Shots -->
-                <div class="form-group mt-3">
-                    <label class="form-label">Simulation Shots (Sample Size N)</label>
-                    <div class="radio-pill-group">
-                        <label class="radio-pill">
-                            <input type="radio" name="shots" value="100">
-                            <span>100</span>
-                        </label>
-                        <label class="radio-pill">
-                            <input type="radio" name="shots" value="500">
-                            <span>500</span>
-                        </label>
-                        <label class="radio-pill">
-                            <input type="radio" name="shots" value="1000" checked>
-                            <span>1000</span>
-                        </label>
-                        <label class="radio-pill">
-                            <input type="radio" name="shots" value="5000">
-                            <span>5000</span>
-                        </label>
-                    </div>
-                </div>
-
-                <!-- Noise Level Slider -->
-                <div class="form-group mt-3">
-                    <div class="slider-header">
-                        <label for="noise_level" class="form-label">Channel Noise Level (Depolarizing)</label>
-                        <span id="noise-display" class="slider-val font-mono">2.0%</span>
-                    </div>
-                    <input 
-                        type="range" 
-                        id="noise_level" 
-                        name="noise_level" 
-                        min="0" 
-                        max="20" 
-                        step="0.5" 
-                        value="2" 
-                        oninput="updateNoiseDisplay(this.value)"
-                    >
-                    <div class="slider-scale-row">
-                        <span>0% (Ideal)</span>
-                        <span>10% (Turbulent)</span>
-                        <span>20% (Max)</span>
-                    </div>
-                </div>
-
-                <!-- Measurement Basis -->
-                <div class="form-group mt-3">
-                    <label for="measurement_basis" class="form-label">Verification Measurement Basis</label>
-                    <select id="measurement_basis" name="measurement_basis" class="form-select">
-                        <option value="Z">Z-Basis (|0⟩ / |1⟩ Computational)</option>
-                        <option value="X">X-Basis (|+⟩ / |-⟩ Hadamard)</option>
-                        <option value="Y">Y-Basis (|+i⟩ / |-i⟩ Circular)</option>
-                        <option value="RANDOMIZED">Randomized Projection (Anti-Eavesdrop)</option>
+                <label>Scenario
+                    <select name="attack_type" aria-describedby="scenario-info">
+                        {% for name, description in scenarios.items() %}
+                        <option data-description="{{ description }}">{{ name }}</option>
+                        {% endfor %}
                     </select>
+                </label>
+                <p id="scenario-info" class="hint"></p>
+                <fieldset>
+                    <legend>Shots per run</legend>
+                    <div class="segments">
+                        {% for n in [100,500,1000,5000] %}
+                        <label><input type="radio" name="shots" value="{{ n }}" {% if n == 1000 %}checked{% endif %}><span>{{ '{:,}'.format(n) }}</span></label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <div>
+                    <label class="row between" for="noise">Channel noise <output id="level" for="noise"></output></label>
+                    <input type="range" min="0" max="20" step="0.5" value="2" id="noise" name="noise_level">
                 </div>
-
-                <!-- Backend -->
-                <div class="form-group mt-3">
-                    <label for="execution_backend" class="form-label">Target Quantum Backend</label>
-                    <select id="execution_backend" name="execution_backend" class="form-select">
-                        <option value="Local Qiskit Aer Simulator">Local Qiskit Aer Simulator</option>
-                        <option value="IBM Quantum Hardware">IBM Quantum Hardware (Cloud Dispatch)</option>
+                <label>Measurement basis
+                    <select name="measurement_basis">
+                        <option value="Z">Z · Computational</option>
+                        <option value="X">X · Hadamard</option>
+                        <option value="Y">Y · Circular</option>
+                        <option value="RANDOMIZED">Random · One basis per run</option>
                     </select>
+                </label>
+                <label>Execution backend
+                    <select name="execution_backend">
+                        <option>{{ backends[0] }}</option>
+                        <option value="{{ backends[1] }}" {% if not hardware %}disabled{% endif %}>IBM Quantum{% if not hardware %} · Unavailable{% endif %}</option>
+                    </select>
+                </label>
+                <p class="hint" id="hardware-note" hidden>Hardware jobs may incur usage charges. The noise setting only informs the expected baseline on hardware.</p>
+                <button class="btn primary wide" id="run-exp-btn">{{ icon('play',18) }} Run experiment</button>
+            </fieldset>
+            <div role="alert" id="run-error"></div>
+            <p class="hint">Completed runs appear in shared history.</p>
+        </form>
+        <div class="stack">
+            {{ scene('network') }}
+            <section class="panel stack" id="results" tabindex="-1" aria-labelledby="result-title">
+                <div class="row between wrap-items">
+                    <h2 id="result-title">Verification result</h2>
+                    <a id="record-link" hidden>Open in history {{ icon('arrow',16) }}</a>
                 </div>
-
-                <!-- Submit Button -->
-                <button type="submit" id="run-exp-btn" class="btn btn-primary btn-full btn-lg mt-4">
-                    <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none">
-                        <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                    </svg>
-                    <span>Run Security Experiment</span>
-                </button>
-            </form>
+                <p role="status" id="progress">Run the experiment to see the verdict and measurement counts.</p>
+                {{ report() }}
+                <p class="hint">Verdicts use the selected simulation scenario as well as measurements.</p>
+            </section>
         </div>
-
-    </section>
-
-    <!-- ============================================================
-         BOTTOM FORENSIC EVIDENCE & VERDICT BAR
-    ============================================================ -->
-    <section id="result-card" class="evidence-verdict-section" style="display: none;">
-        
-        <!-- Strong Final Verdict Banner -->
-        <div id="verdict-banner" class="verdict-banner-box verdict-secure">
-            <div class="verdict-top-row">
-                <span class="verdict-label">FINAL DETERMINISTIC AUDIT VERDICT:</span>
-                <span id="res-timestamp" class="verdict-timestamp font-mono">--:--:-- UTC</span>
-            </div>
-            <div class="verdict-main-row">
-                <h2 id="res-threat-status" class="verdict-status-title">SECURE</h2>
-                <span id="res-verification" class="verdict-tag tag-success">VERIFICATION SUCCESSFUL</span>
-            </div>
-            <p id="res-reason" class="verdict-reason-text">
-                Quantum state verified within tolerable background decoherence bounds.
-            </p>
-        </div>
-
-        <!-- Evidence Grid -->
-        <div class="evidence-metrics-grid mt-4">
-            <div class="evidence-cell">
-                <span class="ev-label">
-                    OBSERVED QBER
-                    <span class="info-tooltip" tabindex="0">ℹ<span class="tooltip-text">Quantum Bit Error Rate against the 11.0% security cutoff. Expected natural noise: 3.50% ± 1.2%.</span></span>
-                </span>
-                <span id="res-qber" class="ev-val font-mono">--%</span>
-                <span class="ev-sub">Cutoff: 11.0% · Noise: 3.50% ± 1.2%</span>
-            </div>
-
-            <div class="evidence-cell">
-                <span class="ev-label">EXPECTED ERROR</span>
-                <span id="res-expected" class="ev-val font-mono">--%</span>
-                <span class="ev-sub">Calibrated noise baseline</span>
-            </div>
-
-            <div class="evidence-cell">
-                <span class="ev-label">OBSERVED ERROR</span>
-                <span id="res-observed" class="ev-val font-mono">--%</span>
-                <span class="ev-sub">Bob measured error rate</span>
-            </div>
-
-            <div class="evidence-cell">
-                <span class="ev-label">
-                    STATISTICAL DEVIATION
-                    <span class="info-tooltip" tabindex="0">ℹ<span class="tooltip-text">Binomial Z-score deviation from expected error rate. Z ≥ 3.0σ confirms eavesdropping with 99.7% confidence.</span></span>
-                </span>
-                <span id="res-z-score" class="ev-val font-mono">--σ</span>
-                <span id="res-z-badge" class="ev-sub">Confidence Limit: 3.0σ</span>
-            </div>
-
-            <div class="evidence-cell">
-                <span class="ev-label">THRESHOLD</span>
-                <span class="ev-val font-mono">3.00σ</span>
-                <span class="ev-sub">p &lt; 0.0027 confidence</span>
-            </div>
-
-            <div class="evidence-cell">
-                <span class="ev-label">SIGNATURE NONCE</span>
-                <span id="res-nonce" class="ev-val font-mono text-sm">--</span>
-                <span id="res-nonce-status" class="ev-sub">Single-use anti-replay token</span>
-            </div>
-        </div>
-
-        <!-- Measurement Counts Breakdown -->
-        <div class="counts-breakdown-row mt-4">
-            <div class="counts-header">
-                <span class="counts-title">BOB PROJECTIVE MEASUREMENT COUNTS (COLLAPSED PARITY)</span>
-                <span id="res-counts-total" class="font-mono text-sm">Total Shots: 1000</span>
-            </div>
-            <div class="counts-bars-container">
-                <div class="c-bar-group">
-                    <div class="c-bar-label font-mono">Outcome |0⟩ (Target Eigenstate)</div>
-                    <div class="c-track"><div id="res-bar-0" class="c-fill fill-secure" style="width: 50%;"></div></div>
-                    <span id="res-val-0" class="c-val font-mono">500</span>
-                </div>
-                <div class="c-bar-group">
-                    <div class="c-bar-label font-mono">Outcome |1⟩ (Orthogonal / Error)</div>
-                    <div class="c-track"><div id="res-bar-1" class="c-fill fill-danger" style="width: 50%;"></div></div>
-                    <span id="res-val-1" class="c-val font-mono">500</span>
-                </div>
-            </div>
-        </div>
-
-    </section>
-
+    </div>
 </div>
 {% endblock %}
-
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/quantum_network_3d.js') }}"></script>
-<script src="{{ url_for('static', filename='js/experiment.js') }}"></script>
-<script>
-    // Scenario button selection helper
-    function selectScenario(scenarioName) {
-        document.querySelectorAll('.scenario-btn').forEach(btn => {
-            if (btn.getAttribute('data-scenario') === scenarioName) {
-                btn.classList.add('active');
-            } else {
-                btn.classList.remove('active');
-            }
-        });
-
-        document.getElementById('attack_type').value = scenarioName;
-        onAttackTypeChange(scenarioName);
-    }
-</script>
+{{ visuals(false) }}
+<script src="/static/js/report.js"></script>
+<script src="/static/js/experiment.js"></script>
 {% endblock %}

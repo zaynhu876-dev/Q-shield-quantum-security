@@ -1,17 +1,16 @@
-import os
-import json
-import urllib.request
-import urllib.error
 import math
 import random
 import numpy as np
 from datetime import datetime, timezone
-from flask import Blueprint, request, jsonify, session
+from flask import Blueprint, request, jsonify, session, current_app
+from sqlalchemy import func
+from werkzeug.exceptions import BadRequest
+from routes.validation import SCENARIOS, BASES, BACKENDS, STATUSES, angles, choice, number, shot_count
 from database.database import db
 from database.models import Experiment, SignatureNonce, SecurityEvent
 from quantum.teleportation import build_teleportation_circuit
 from quantum.simulator import run_quantum_simulation, calculate_bloch_coordinates
-from quantum.measurements import rotate_to_measurement_basis
+from quantum.measurements import rotate_to_measurement_basis, parse_teleportation_counts
 from attacks.intercept_resend import apply_intercept_resend_attack
 from attacks.forgery import apply_forgery_attack
 from attacks.replay import evaluate_replay_attack
@@ -23,6 +22,19 @@ from detection.threat_detector import evaluate_threat
 from ibm.backend import is_ibm_quantum_configured, execute_on_ibm_quantum
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
+
+@api_bp.before_request
+def check_session_and_body():
+    if request.endpoint != "api.health_check" and not session.get("user_id"):
+        return jsonify(success=False, error="Sign in to continue."), 401
+    if request.method == "POST" and not isinstance(request.get_json(silent=True), dict):
+        raise BadRequest("Send a JSON object.")
+
+
+@api_bp.errorhandler(BadRequest)
+def bad_input(error):
+    return jsonify(success=False, error=error.description), 400
+
 
 @api_bp.route("/health", methods=["GET"])
 def health_check():
@@ -41,10 +53,8 @@ def get_dashboard_summary():
     attacks_detected = Experiment.query.filter(Experiment.threat_status.in_(["ATTACK DETECTED", "REPLAY DETECTED", "SIGNATURE INVALID"])).count()
     secure_sessions = Experiment.query.filter_by(threat_status="SECURE").count()
     
-    # Calculate average QBER
-    all_exps = Experiment.query.all()
-    avg_qber = sum(e.qber for e in all_exps) / len(all_exps) if all_exps else 0.0
-    
+    avg_qber = db.session.query(func.avg(Experiment.qber)).scalar() or 0.0
+
     recent_experiments = [e.to_dict() for e in Experiment.query.order_by(Experiment.id.desc()).limit(5).all()]
     latest_exp = recent_experiments[0] if recent_experiments else None
     
@@ -66,43 +76,37 @@ def get_dashboard_summary():
 @api_bp.route("/statistics", methods=["GET"])
 def get_statistics():
     """Aggregated statistics across all historical experiments."""
-    total = Experiment.query.count()
-    if total == 0:
-        return jsonify({
-            "total_runs": 0,
-            "threat_distribution": {},
-            "attack_type_breakdown": {},
-            "average_qber": 0.0
-        })
-        
-    exps = Experiment.query.all()
-    threat_dist = {}
-    attack_breakdown = {}
-    total_qber = 0.0
-    
-    for e in exps:
-        threat_dist[e.threat_status] = threat_dist.get(e.threat_status, 0) + 1
-        attack_breakdown[e.attack_type] = attack_breakdown.get(e.attack_type, 0) + 1
-        total_qber += e.qber
-        
+    total, avg_qber = db.session.query(func.count(Experiment.id), func.avg(Experiment.qber)).one()
+    avg_qber = avg_qber or 0.0
+
+    def distribution(column):
+        return dict(db.session.query(column, func.count()).group_by(column).all())
+
+    threat_dist = distribution(Experiment.threat_status)
+    attack_breakdown = distribution(Experiment.attack_type)
     return jsonify({
         "total_runs": total,
         "threat_distribution": threat_dist,
         "attack_type_breakdown": attack_breakdown,
-        "average_qber": round(total_qber / total, 4),
-        "average_qber_percentage": f"{(total_qber / total) * 100:.2f}%"
+        "average_qber": round(avg_qber, 4),
+        "average_qber_percentage": f"{(avg_qber) * 100:.2f}%"
     })
 
 @api_bp.route("/experiments", methods=["GET"])
 def list_experiments():
     """Retrieves paginated experiment records from SQLite."""
-    page = max(1, request.args.get("page", 1, type=int))
+    page = min(1_000_000, max(1, request.args.get("page", 1, type=int)))
     per_page = min(50, max(5, request.args.get("per_page", 15, type=int)))
     threat_filter = request.args.get("threat_status")
+    scenario = request.args.get("attack_type")
+    if (threat_filter and threat_filter not in STATUSES) or (scenario and scenario not in SCENARIOS):
+        raise BadRequest("Choose an available filter.")
     
     query = Experiment.query.order_by(Experiment.id.desc())
     if threat_filter:
         query = query.filter_by(threat_status=threat_filter)
+    if scenario:
+        query = query.filter_by(attack_type=scenario)
         
     pagination = query.paginate(page=page, per_page=per_page, error_out=False)
     
@@ -116,7 +120,7 @@ def list_experiments():
 @api_bp.route("/experiments/<int:experiment_id>", methods=["GET"])
 def get_experiment_detail(experiment_id: int):
     """Retrieves comprehensive details of a specific quantum experiment."""
-    exp = db.session.get(Experiment, experiment_id)
+    exp = db.session.get(Experiment, experiment_id) if experiment_id < 2**63 else None
     if not exp:
         return jsonify({"error": "Experiment not found"}), 404
         
@@ -140,21 +144,17 @@ def run_experiment():
     """
     data = request.get_json(silent=True) or {}
     
-    attack_type = data.get("attack_type", "Legitimate Communication")
-    shots = int(data.get("shots", 1000))
-    shots = max(100, min(shots, 5000))
-    
-    noise_level = float(data.get("noise_level", 0.0))
-    noise_level = max(0.0, min(noise_level, 0.20))
-    
-    measurement_basis = data.get("measurement_basis", "Z").upper()
+    attack_type = choice(data, "attack_type", SCENARIOS)
+    shots = shot_count(data)
+    noise_level = number(data, "noise_level", 0.20)
+    measurement_basis = choice(data, "measurement_basis", (*BASES, "RANDOMIZED"), upper=True)
     if measurement_basis == "RANDOMIZED":
-        measurement_basis = random.choice(["Z", "X", "Y"])
-    elif measurement_basis not in ["Z", "X", "Y"]:
-        measurement_basis = "Z"
-        
-    execution_backend = data.get("execution_backend", "Local Qiskit Aer Simulator")
-    
+        measurement_basis = random.choice(BASES)
+    execution_backend = choice(data, "execution_backend", BACKENDS)
+
+    if execution_backend == "IBM Quantum Hardware" and session.get("user_role") != "lead_researcher":
+        return jsonify(success=False, error="Hardware jobs require a lead researcher account."), 403
+
     # Mathematical state preparation matching chosen verification basis
     # In legitimate operation, target outcome is '0'
     if measurement_basis == "Z":
@@ -196,45 +196,33 @@ def run_experiment():
             measurement_basis=measurement_basis,
             attack_hook=attack_hook
         )
-    except Exception as exc:
-        return jsonify({"success": False, "error": f"Failed to build quantum circuit: {str(exc)}"}), 500
+    except Exception:
+        current_app.logger.exception("Circuit build failed")
+        return jsonify(success=False, error="Could not prepare the circuit."), 500
         
-    # Execution
-    sim_result = None
-    backend_used = "Local Qiskit Aer Simulator"
-    
-    if execution_backend == "IBM Quantum Hardware":
-        if is_ibm_quantum_configured():
-            ibm_res = execute_on_ibm_quantum(circuit, shots=shots)
-            if ibm_res.get("success"):
-                backend_used = ibm_res["backend"]
-            else:
-                # Honest notification without fake hardware execution
-                return jsonify({
-                    "success": False,
-                    "error": ibm_res.get("error", "IBM Quantum hardware is unavailable.")
-                }), 400
-        else:
-            return jsonify({
-                "success": False,
-                "error": "IBM Quantum API token is not configured in the environment. Switch to 'Local Qiskit Aer Simulator' to run experiments."
-            }), 400
-            
-    # Run Aer Simulation
+    # Never label simulator counts as hardware observations.
+    backend_used = execution_backend
     try:
-        sim_result = run_quantum_simulation(
-            circuit=circuit,
-            shots=shots,
-            noise_rate=effective_noise,
-            noise_type="depolarizing"
-        )
-    except Exception as exc:
-        return jsonify({"success": False, "error": f"Simulation execution error: {str(exc)}"}), 500
-        
-    # Extract Bob measurement counts
-    bob_counts = sim_result["bob_counts"]
-    raw_counts = sim_result["raw_counts"]
-    
+        if execution_backend == "IBM Quantum Hardware":
+            if not is_ibm_quantum_configured():
+                raise BadRequest("IBM Quantum is unavailable. Choose the local simulator.")
+            job = execute_on_ibm_quantum(circuit, shots=shots)
+            if not job.get("success"):
+                return jsonify(success=False, error="Hardware execution failed. Try the local simulator."), 502
+            backend_used = job["backend"]
+            raw_counts = job["raw_result"][0].data.c_bob.get_counts()
+            bob_counts = parse_teleportation_counts(raw_counts)["bob_counts"]
+            if sum(bob_counts.values()) != shots:
+                raise ValueError("Unexpected hardware shot count")
+        else:
+            result = run_quantum_simulation(circuit, shots=shots, noise_rate=effective_noise)
+            bob_counts, raw_counts = result["bob_counts"], result["raw_counts"]
+    except BadRequest:
+        raise
+    except Exception:
+        current_app.logger.exception("Experiment execution failed")
+        return jsonify(success=False, error="Could not read measurements. Try again."), 502
+
     # Calculate observed QBER against target eigenstate '0'
     observed_qber = calculate_qber(bob_counts, expected_state="0")
     
@@ -297,12 +285,12 @@ def run_experiment():
         experiment.measurement_counts = bob_counts
         
         db.session.add(experiment)
-        db.session.commit()
+        db.session.flush()
         
         # Create and manage cryptographic nonce
-        nonce = SignatureNonce.create_unique_nonce(experiment_id=experiment.id)
+        nonce = SignatureNonce.create_unique_nonce(experiment_id=experiment.id, commit=False)
         if threat_decision["verification_result"] == "SUCCESS":
-            nonce.consume()
+            nonce.consume(commit=False)
             
         # Log security event if threat was detected
         if threat_decision["threat_status"] != "SECURE":
@@ -313,7 +301,7 @@ def run_experiment():
                 experiment_id=experiment.id
             )
             db.session.add(sec_event)
-            db.session.commit()
+        db.session.commit()
             
         return jsonify({
             "success": True,
@@ -321,7 +309,9 @@ def run_experiment():
             "statistical_analysis": stat_analysis,
             "threat_evaluation": threat_decision,
             "raw_counts": raw_counts,
-            "nonce_token": nonce.token
+            "nonce_token": nonce.token,
+            "nonces": [nonce.to_dict()],
+            "security_events": [event.to_dict() for event in experiment.security_events]
         })
         
     except Exception as exc:
@@ -341,7 +331,7 @@ def run_experiment():
 def lab_prepare_state():
     """Synthesizes a single-qubit quantum state using Qiskit Aer."""
     data = request.get_json(silent=True) or {}
-    preset = data.get("preset")
+    preset = choice(data, "preset", ("custom", "|0>", "|1>", "|+>", "|->", "|+i>", "|-i>"))
     
     if preset == "|0>":
         theta, phi = 0.0, 0.0
@@ -356,8 +346,7 @@ def lab_prepare_state():
     elif preset == "|-i>":
         theta, phi = np.pi / 2, 3 * np.pi / 2
     else:
-        theta = float(data.get("theta", 0.0))
-        phi = float(data.get("phi", 0.0))
+        theta, phi = angles(data)
 
     # Calculate exact mathematical statevector
     alpha = np.cos(theta / 2)
@@ -401,9 +390,8 @@ def lab_prepare_state():
 def lab_apply_pauli():
     """Applies a Pauli unitary gate (X, Y, Z, H) to a quantum state in Qiskit."""
     data = request.get_json(silent=True) or {}
-    operator = data.get("operator", "X").upper()
-    theta = float(data.get("theta", 0.0))
-    phi = float(data.get("phi", 0.0))
+    operator = choice(data, "operator", ("X", "Y", "Z", "H"), upper=True)
+    theta, phi = angles(data)
     
     # Transform Cartesian Bloch vector
     x = math.sin(theta) * math.cos(phi)
@@ -452,7 +440,7 @@ def lab_apply_pauli():
 def lab_bell_state():
     """Generates an entangled Bell pair and simulates joint measurement in Qiskit Aer."""
     data = request.get_json(silent=True) or {}
-    bell_type = data.get("bell_type", "phi_plus")
+    bell_type = choice(data, "bell_type", ("phi_plus", "phi_minus", "psi_plus", "psi_minus"))
     
     from qiskit import QuantumCircuit
     from qiskit_aer import AerSimulator
@@ -496,7 +484,7 @@ def lab_bell_state():
 def lab_teleport():
     """Executes a full 3-qubit teleportation circuit for the selected state."""
     data = request.get_json(silent=True) or {}
-    state_choice = data.get("state_choice", "zero")
+    state_choice = choice(data, "state_choice", ("zero", "one", "plus", "minus", "plus_i", "minus_i", "custom"))
     
     # Map state selection
     if state_choice == "zero":
@@ -518,8 +506,7 @@ def lab_teleport():
         theta, phi = np.pi / 2, 3 * np.pi / 2
         label = "|-i⟩ (Negative Circular Y-Eigenstate)"
     else:
-        theta = float(data.get("theta", np.pi / 3))
-        phi = float(data.get("phi", np.pi / 4))
+        theta, phi = angles(data, np.pi / 3, np.pi / 4)
         label = f"Arbitrary (θ={theta:.2f}, φ={phi:.2f})"
         
     if state_choice in ["plus", "minus"]:
@@ -541,7 +528,6 @@ def lab_teleport():
     raw_counts = job.result().get_counts()
     
     # Sample a typical single-shot execution for classical bits (c0, c1)
-    import random
     sample_key = random.choices(list(raw_counts.keys()), weights=list(raw_counts.values()))[0]
     # Format: '<bob_bit> <c1 c0>'
     parts = sample_key.split(" ")
@@ -561,6 +547,15 @@ def lab_teleport():
     else:
         pauli_applied = "X·Z (Bit & Phase Flip)"
         
+    # A single basis measures agreement for eigenstates, not full state fidelity.
+    counts = parse_teleportation_counts(raw_counts)["bob_counts"]
+    agreement = None
+    verification = "Sampled in Z basis"
+    if state_choice != "custom":
+        expected = "1" if state_choice in ("one", "minus", "minus_i") else "0"
+        agreement = counts[expected] / sum(counts.values())
+        verification = "All outcomes match" if agreement == 1 else "Some outcomes differ"
+
     # Reconstructed state coordinates
     bloch_out = calculate_bloch_coordinates(theta, phi, purity=1.0)
     
@@ -571,8 +566,10 @@ def lab_teleport():
         "pauli_applied": pauli_applied,
         "bob_measured_bit": bob_bit,
         "reconstructed_state": bloch_out,
-        "fidelity_percentage": "99.8%",
-        "verification_result": "VERIFIED (PARITY MATCH)",
+        "measurement_basis": meas_basis,
+        "measurement_counts": counts,
+        "agreement_percentage": f"{agreement:.1%}" if agreement is not None else None,
+        "verification_result": verification,
         "raw_counts": raw_counts
     })
 
@@ -580,10 +577,9 @@ def lab_teleport():
 def lab_measure():
     """Executes projective measurement in Z, X, or Y basis using Qiskit Aer."""
     data = request.get_json(silent=True) or {}
-    basis = data.get("basis", "Z").upper()
-    theta = float(data.get("theta", 0.0))
-    phi = float(data.get("phi", 0.0))
-    shots = int(data.get("shots", 1000))
+    basis = choice(data, "basis", BASES, upper=True)
+    theta, phi = angles(data)
+    shots = shot_count(data)
     
     from qiskit import QuantumCircuit
     from qiskit_aer import AerSimulator
@@ -615,169 +611,3 @@ def lab_measure():
         "p1": round((c1 / total) * 100, 1),
         "total_shots": total
     })
-
-# ============================================================
-# GEMINI AI QUANTUM HELPDESK & COPILOT ENDPOINT
-# ============================================================
-@api_bp.route("/chat", methods=["POST"])
-def gemini_chat():
-    """Gemini AI Quantum Helpdesk & Copilot assistant."""
-    data = request.get_json(silent=True) or {}
-    user_msg = (data.get("message") or "").strip()
-    history = data.get("history") or []
-    
-    if not user_msg:
-        return jsonify({"success": False, "error": "Message cannot be empty."}), 400
-        
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    import sys
-    print(f"[Copilot] API key present: {bool(api_key)}, length: {len(api_key)}", file=sys.stderr, flush=True)
-    
-    # 1. If GEMINI_API_KEY is available, call the official Gemini REST API
-    if api_key:
-        try:
-            # Build conversation history in Google GenAI format
-            contents = []
-            for h in history[-6:]: # Keep recent context
-                role = "user" if h.get("role") == "user" else "model"
-                contents.append({
-                    "role": role,
-                    "parts": [{"text": str(h.get("content", ""))}]
-                })
-            contents.append({
-                "role": "user",
-                "parts": [{"text": user_msg}]
-            })
-            
-            system_instruction = (
-                "You are Q-SHIELD Quantum Copilot, an advanced AI assistant powered by Gemini, "
-                "integrated into the Q-SHIELD quantum-security platform (Smart India Hackathon 2026, SIH26141). "
-                "You can answer ANY question the user asks — general knowledge, programming, science, math, cybersecurity, or casual conversation. "
-                "You are especially expert in: Quantum Digital Signatures (QDS), Bennett's 1993 teleportation protocol, "
-                "Bell state entanglement, QBER with 11.0% cutoff, Z-score hypothesis testing (3.0 sigma), "
-                "Qiskit quantum simulation, and adversarial threat detection (Eve, forgery, replay, impersonation, decoherence). "
-                "Format responses in clean markdown with headers, bold, code blocks, and bullet points. Be helpful, concise, and accurate."
-            )
-
-            req_body = {
-                "system_instruction": {
-                    "parts": [{"text": system_instruction}]
-                },
-                "contents": contents,
-                "generationConfig": {
-                    "temperature": 0.5,
-                    "maxOutputTokens": 2048
-                }
-            }
-            
-            models_to_try = ["gemini-3.8-flash", "gemini-flash-lite-latest", "gemini-flash-latest"]
-            last_error = None
-            
-            for model_name in models_to_try:
-                try:
-                    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-                    req = urllib.request.Request(
-                        url,
-                        data=json.dumps(req_body).encode("utf-8"),
-                        headers={"Content-Type": "application/json"},
-                        method="POST"
-                    )
-                    
-                    with urllib.request.urlopen(req, timeout=30) as resp:
-                        result = json.loads(resp.read().decode("utf-8"))
-                        candidates = result.get("candidates", [])
-                        if candidates and "content" in candidates[0]:
-                            reply = candidates[0]["content"]["parts"][0]["text"]
-                            return jsonify({
-                                "success": True,
-                                "reply": reply,
-                                "source": model_name
-                            })
-                except Exception as e:
-                    last_error = e
-                    print(f"[Gemini {model_name}]: {type(e).__name__}: {e}", file=sys.stderr, flush=True)
-                    continue
-            
-            if last_error:
-                print(f"[Gemini] All models failed, using fallback", file=sys.stderr, flush=True)
-        except Exception as outer_e:
-            print(f"[Gemini] Outer error: {outer_e}", file=sys.stderr, flush=True)
-
-    # 2. Intelligent Built-in Quantum Expert Knowledge Engine (Offline / Demo Fallback)
-    q = user_msg.lower()
-    
-    if any(k in q for k in ["eve", "intercept", "tap", "eavesdrop"]):
-        reply = (
-            "### 🕵️ Intercept & Resend Attack (Eve)\n\n"
-            "In Q-SHIELD, when an adversary **Eve** attempts to tap the in-flight qubit on the quantum channel:\n\n"
-            "1. **Wavefunction Collapse**: Eve's projective measurement forces the entangled Bell pair $|\Phi^+\\rangle = \\frac{|00\\rangle + |11\\rangle}{\\sqrt{2}}$ into an orthogonal basis state.\n"
-            "2. **Error Induction**: This collapse induces a Quantum Bit Error Rate (QBER) of approximately **25% to 50%**.\n"
-            "3. **Detection**: Because this drastically exceeds the theoretical **11.0% cutoff limit**, Bob's projective measurement parity check fails, flagging the session with `ATTACK DETECTED`."
-        )
-    elif any(k in q for k in ["qber", "error rate", "11%", "cutoff", "noise"]):
-        reply = (
-            "### 📊 Quantum Bit Error Rate (QBER)\n\n"
-            "QBER measures the ratio of orthogonal measurement outcomes (errors) to total transmitted shots:\n\n"
-            "$$\\text{QBER} = \\frac{N_{\\text{error}}}{N_{\\text{total}}}$$\n\n"
-            "- **Expected Channel Noise**: $3.50\\% \\pm 1.2\\%$ (nominal background decoherence).\n"
-            "- **Theoretical Cutoff Threshold**: **11.0%**.\n"
-            "- **Security Decision**: Under the Shor-Preskill / BB84 security bounds, error rates below 11.0% allow classical error correction and privacy amplification. Any error rate above 11.0% indicates active eavesdropping."
-        )
-    elif any(k in q for k in ["z-score", "zscore", "sigma", "statistical", "deviation", "hypothesis"]):
-        reply = (
-            "### 📐 Binomial Statistical Z-Score ($Z \\ge 3.0\\sigma$)\n\n"
-            "Q-SHIELD strictly adheres to a **deterministic zero AI/ML policy** using binomial hypothesis testing:\n\n"
-            "$$Z = \\frac{|\\text{QBER} - e_0|}{\\sigma}, \\quad \\sigma = \\sqrt{\\frac{e_0(1 - e_0)}{N}}$$\n\n"
-            "- **Confidence Limit**: $Z \\ge 3.0\\sigma$ corresponding to $p < 0.0027$ ($99.7\\%$ confidence).\n"
-            "- If observed errors depart from calibrated baseline noise by 3 or more standard deviations, the protocol deterministically halts without relying on black-box neural networks."
-        )
-    elif any(k in q for k in ["teleport", "bennett", "protocol", "how it works"]):
-        reply = (
-            "### 🚀 Bennett et al. (1993) Quantum Teleportation\n\n"
-            "Q-SHIELD models signature transmission through Bennett's 3-qubit teleportation scheme:\n\n"
-            "1. **State Synthesis**: Alice prepares target signature qubit $|\\psi\\rangle = \\cos(\\theta/2)|0\\rangle + e^{i\\phi}\\sin(\\theta/2)|1\\rangle$.\n"
-            "2. **Entangled Bridge**: Alice and Bob share an EPR Bell pair $|\\Phi^+\\rangle$.\n"
-            "3. **Bell Measurement**: Alice performs joint CNOT and Hadamard operations on $(q_0, q_1)$ and measures them, yielding 2 classical bits $(c_0, c_1)$.\n"
-            "4. **Pauli Reconstruction**: Bob applies the unitary correction $X^{c_1} Z^{c_0}$ to his qubit $q_2$, reconstructing the exact original state without physical qubit transit."
-        )
-    elif any(k in q for k in ["replay", "nonce", "uuid"]):
-        reply = (
-            "### 🔄 Replay Attack Protection\n\n"
-            "Even if an adversary captures the classical transmission bits $(c_0, c_1)$, Q-SHIELD halts replay attacks using an immutable **cryptographic single-use Nonce Ledger** in SQLite:\n\n"
-            "- Every signature session generates a unique UUIDv4 nonce token.\n"
-            "- Upon verification, the token status transitions to `CONSUMED`.\n"
-            "- If an adversary re-transmits the captured token, the ledger detects nonce collision and issues a `REPLAY DETECTED` verdict."
-        )
-    elif any(k in q for k in ["forgery", "tamper", "alter"]):
-        reply = (
-            "### ✍️ Quantum Signature Forgery Detection\n\n"
-            "If an attacker attempts to alter the document or substitute an unverified quantum signature:\n\n"
-            "- The forged state lacks the required conjugate basis alignment.\n"
-            "- Multi-party projective verification between Bob and Charlie detects an eigenstate mismatch.\n"
-            "- QBER approaches $\\approx 100\\%$ in conjugate bases, yielding `SIGNATURE INVALID`."
-        )
-    elif any(k in q for k in ["hardware", "ibm", "qiskit"]):
-        reply = (
-            "### ⚛️ Backend Simulation & Hardware\n\n"
-            "- **Primary Engine**: Qiskit Aer 2.5 `AerSimulator` running statevector and density-matrix simulations with depolarizing noise models.\n"
-            "- **Hardware Layer**: Modular IBM Quantum integration (`ibm/backend.py`) supporting real cloud dispatch to IBM Eagle/Heron processors when configured via `IBM_QUANTUM_TOKEN`."
-        )
-    else:
-        api_tip = "💡 *Tip: Add `GEMINI_API_KEY=your_key` to `.env` to unlock unrestricted live Gemini 1.5 Flash conversational intelligence.*" if not api_key else ""
-        reply = (
-            f"### 🛡️ Q-SHIELD Quantum Copilot\n\n"
-            f"Hello! I am your quantum security copilot for SIH26141. I can assist you with:\n\n"
-            f"- **Protocol Mechanics**: Teleportation pipelines, Bell pairs, Pauli corrections ($X^{{c_1}}Z^{{c_0}}$).\n"
-            f"- **Threat Vectors**: Eve interception, replay attacks, signature forgery, depolarizing noise.\n"
-            f"- **Mathematical Formulations**: QBER bounds ($11.0\\%$), binomial $Z$-score hypothesis testing ($3.0\\sigma$).\n"
-            f"- **Lab Guide**: Using the 3D Bloch sphere, state synthesis, and threat simulations.\n\n"
-            f"Try asking: *'How does Q-SHIELD detect Eve?'* or *'Explain the 11% QBER cutoff.'*\n\n"
-            f"{api_tip}"
-        )
-        
-    return jsonify({
-        "success": True,
-        "reply": reply,
-        "source": "knowledge-engine" if not api_key else "gemini-1.5-flash"
-    })
-

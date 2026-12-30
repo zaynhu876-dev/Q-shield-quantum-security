@@ -24,19 +24,44 @@ def create_app(config_class=Config):
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(api_bp)
     
-    # Error handlers - Clean, enterprise error responses without leaking tracebacks
+    @app.before_request
+    def protect_writes():
+        # Browser clients post same-origin JSON. Permit non-browser JSON clients.
+        if request.method == "POST" and request.path.startswith("/api/"):
+            if request.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site"):
+                return jsonify(success=False, error="Use the Q-SHIELD site to submit requests."), 403
+            if not request.is_json and request.endpoint != "auth.logout_api":
+                return jsonify(success=False, error="Send a JSON object."), 400
+
+    @app.after_request
+    def response_headers(response):
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; "
+            "frame-ancestors 'self'; script-src 'self'; style-src 'self'"
+        )
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Referrer-Policy"] = "same-origin"
+        response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+        if request.endpoint != "static":
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.errorhandler(413)
+    def request_too_large(error):
+        return jsonify(success=False, error="Request too large."), 413
+
     @app.errorhandler(404)
     def handle_not_found(e):
         if request.path.startswith("/api/"):
             return jsonify({"success": False, "error": "Endpoint not found"}), 404
-        return render_template("login.html", error="The requested page was not found."), 404
+        return render_template("error.html", error="The requested page was not found."), 404
         
     @app.errorhandler(500)
     def handle_server_error(e):
         app.logger.error(f"Internal server error: {str(e)}")
         if request.path.startswith("/api/"):
             return jsonify({"success": False, "error": "An internal error occurred. Please try again."}), 500
-        return render_template("login.html", error="An internal server error occurred."), 500
+        return render_template("error.html", error="An internal server error occurred."), 500
         
     # Initialize database tables and seed demo user
     with app.app_context():

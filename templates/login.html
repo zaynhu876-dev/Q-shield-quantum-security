@@ -1,490 +1,132 @@
 {% extends "base.html" %}
-
-{% block title %}Q-SHIELD | Quantum-Inspired Digital Signature Threat Detection{% endblock %}
-{% block body_class %}landing-page-body{% endblock %}
-
+{% block head %}
+<link rel="preload" href="/static/vendor/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/css/overview.css">
+{% endblock %}
 {% block content %}
-<div class="landing-page-wrapper">
-
-    <!-- ============================================================
-         VIEW 1: PRODUCT LANDING PAGE (Mobile-First)
-    ============================================================ -->
-    <div id="view-landing" class="landing-main-view">
-
-        <!-- Sticky Navigation Bar -->
-        <nav class="l-navbar">
-            <div class="l-navbar__inner">
-                <div class="l-navbar__brand">
-                    <span class="l-logo">Q-SHIELD</span>
-                    <span class="l-badge">SIH26141</span>
-                </div>
-                <div class="l-navbar__actions">
-                    <button class="theme-toggle-btn" id="landing-theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle Theme">
-                        <svg class="sun-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                        <svg class="moon-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                    </button>
-                    <!-- Desktop nav links -->
-                    <div class="l-navbar__links">
-                        <a href="#foundations" class="l-nav-link">Foundations</a>
-                        <a href="#threats" class="l-nav-link">Threats</a>
-                        <button type="button" class="l-btn-access" onclick="showAuthView()">
-                            Researcher Access <span class="l-btn-arrow">→</span>
-                        </button>
-                    </div>
-                    <!-- Mobile hamburger -->
-                    <button class="l-hamburger" id="landing-hamburger" onclick="toggleLandingMenu()" aria-label="Open menu">
-                        <span></span><span></span><span></span>
-                    </button>
-                </div>
+<div class="landing">
+    <section class="wrap hero" id="overview" aria-labelledby="hero-title">
+        <div class="hero-copy">
+            <div class="eyebrow badge">{{ icon('wave',19) }} Quantum security simulator</div>
+            <h1 id="hero-title">Quantum signature<br> <em>threat detection.</em></h1>
+            <p>Send a quantum signature from Alice to Bob. See how noise, interception, and forgery change what Bob measures.</p>
+            <div class="hero-actions row">
+                {% if config.ENABLE_DEMO %}
+                <button class="btn primary" data-demo>Launch demo {{ icon('arrow',19) }}</button>
+                {% else %}
+                <a class="btn primary" href="#sign-in">Sign in {{ icon('arrow') }}</a>
+                {% endif %}
+                {% if config.ENABLE_DEMO %}
+                <button class="btn" data-demo="lab_view">{{ icon('atom') }} Quantum lab</button>
+                {% else %}
+                <a class="btn" href="/lab">{{ icon('atom') }} Quantum lab</a>
+                {% endif %}
             </div>
-            <!-- Mobile slide-down menu -->
-            <div class="l-mobile-menu" id="landing-mobile-menu">
-                <a href="#foundations" class="l-mobile-link" onclick="closeLandingMenu()">Quantum Foundations</a>
-                <a href="#threats" class="l-mobile-link" onclick="closeLandingMenu()">Threat Vectors</a>
-                <button type="button" class="l-mobile-link l-mobile-link--primary" onclick="closeLandingMenu(); showAuthView()">Researcher Access →</button>
-            </div>
-        </nav>
-
-        <!-- Hero Section -->
-        <header class="l-hero">
-            <!-- Animated background orbs -->
-            <div class="l-hero__orbs" aria-hidden="true">
-                <div class="l-orb l-orb--1"></div>
-                <div class="l-orb l-orb--2"></div>
-                <div class="l-orb l-orb--3"></div>
-            </div>
-
-            <div class="l-hero__inner">
-                <div class="l-hero__badge">
-                    <span class="l-hero__badge-dot"></span>
-                    <span class="l-hero__badge-text">SIH 2026 · PS SIH26141</span>
-                </div>
-
-                <h1 class="l-hero__title">Q-SHIELD</h1>
-
-                <h2 class="l-hero__subtitle">
-                    Quantum-Inspired <span class="l-accent">Digital Signature</span> Threat Detection
-                </h2>
-
-                <p class="l-hero__summary">
-                    A quantum-security simulation platform that detects signature forgery, impersonation, replay and eavesdropping attacks.
-                </p>
-
-                <!-- Stat Chips -->
-                <div class="l-hero__chips">
-                    <div class="l-chip">
-                        <span class="l-chip__value">QBER ≤ 11%</span>
-                        <span class="l-chip__label">Security threshold</span>
-                    </div>
-                    <div class="l-chip">
-                        <span class="l-chip__value">Z ≥ 3σ</span>
-                        <span class="l-chip__label">Confidence bound</span>
-                    </div>
-                    <div class="l-chip">
-                        <span class="l-chip__value">Qiskit Aer</span>
-                        <span class="l-chip__label">Quantum backend</span>
-                    </div>
-                </div>
-
-                <!-- CTA Buttons -->
-                <div class="l-hero__actions">
-                    <button type="button" class="l-btn l-btn--primary" onclick="showAuthView()">
-                        Get Started →
-                    </button>
-                    <a href="#foundations" class="l-btn l-btn--outline">
-                        Explore How It Works ↓
-                    </a>
-                </div>
-            </div>
-        </header>
-
-        <!-- Foundations Section -->
-        <section id="foundations" class="l-section">
-            <div class="l-section__inner">
-                <div class="l-section__header reveal-on-scroll">
-                    <div class="l-hero__badge">
-                        <span class="l-hero__badge-dot"></span>
-                        <span class="l-hero__badge-text">SCIENTIFIC FOUNDATIONS</span>
-                    </div>
-                    <h2 class="l-section__title">How Q-SHIELD Detects Protocol Threats</h2>
-                    <p class="l-section__desc">
-                        The platform replaces computational hardness assumptions with information-theoretic quantum physics and rigorous statistical mechanics.
-                    </p>
-                </div>
-
-                <div class="l-card-grid l-card-grid--3col">
-                    <div class="l-card reveal-on-scroll">
-                        <div class="l-card__num">01</div>
-                        <h3 class="l-card__title">Quantum-State Simulation</h3>
-                        <p class="l-card__desc">Synthesizes single-qubit signature states |ψ⟩ on the interactive 3D Bloch sphere, tracking exact pure and mixed density matrices.</p>
-                    </div>
-                    <div class="l-card reveal-on-scroll">
-                        <div class="l-card__num">02</div>
-                        <h3 class="l-card__title">Bell-State Entanglement</h3>
-                        <p class="l-card__desc">Distributes maximally entangled EPR pairs |Φ⁺⟩ across channels, forming a statistically correlated quantum bridge.</p>
-                    </div>
-                    <div class="l-card reveal-on-scroll">
-                        <div class="l-card__num">03</div>
-                        <h3 class="l-card__title">Quantum Teleportation</h3>
-                        <p class="l-card__desc">Executes Bennett's 3-qubit teleportation protocol to transmit signature states without physical qubit traversal.</p>
-                    </div>
-                    <div class="l-card reveal-on-scroll">
-                        <div class="l-card__num">04</div>
-                        <h3 class="l-card__title">Projective Measurements</h3>
-                        <p class="l-card__desc">Verifies signature parity in mutually unbiased Pauli bases (Z, X, Y). Wavefunction collapse introduces detectable errors on inspection.</p>
-                    </div>
-                    <div class="l-card reveal-on-scroll">
-                        <div class="l-card__num">05</div>
-                        <h3 class="l-card__title">Quantum Bit Error Rate</h3>
-                        <p class="l-card__desc">Empirically measures orthogonal measurement outcomes against the theoretical 11.0% cutoff, separating noise from eavesdropping.</p>
-                    </div>
-                    <div class="l-card reveal-on-scroll">
-                        <div class="l-card__num">06</div>
-                        <h3 class="l-card__title">Statistical Hypothesis Testing</h3>
-                        <p class="l-card__desc">Applies binomial Z-scores to measurement distributions (Z ≥ 3.0σ), ensuring 99.73% confidence statistically verified threat alerts.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Threat Vectors Section -->
-        <section id="threats" class="l-section l-section--alt">
-            <div class="l-section__inner">
-                <div class="l-section__header reveal-on-scroll">
-                    <div class="l-hero__badge">
-                        <span class="l-hero__badge-dot"></span>
-                        <span class="l-hero__badge-text">CYBERSECURITY ATTACK SURFACE</span>
-                    </div>
-                    <h2 class="l-section__title">Detectable Cyber Threat Vectors</h2>
-                    <p class="l-section__desc">
-                        Five critical attack scenarios simulated, analyzed, and audited against deterministic verification criteria.
-                    </p>
-                </div>
-
-                <div class="l-card-grid l-card-grid--threats">
-                    <div class="l-threat-card reveal-on-scroll">
-                        <div class="l-threat-card__top">
-                            <span class="l-threat-pill l-threat-pill--danger">VECTOR 01</span>
-                            <span class="l-threat-tag">Parity Collapse</span>
-                        </div>
-                        <h3 class="l-threat-card__title">Signature Forgery</h3>
-                        <p class="l-threat-card__desc">Adversaries alter the quantum payload state (|ψ'⟩ ≠ |ψ⟩). Projective verification yields ~100% QBER and immediate rejection.</p>
-                    </div>
-                    <div class="l-threat-card reveal-on-scroll">
-                        <div class="l-threat-card__top">
-                            <span class="l-threat-pill l-threat-pill--danger">VECTOR 02</span>
-                            <span class="l-threat-tag">Entanglement Mismatch</span>
-                        </div>
-                        <h3 class="l-threat-card__title">Signer Impersonation</h3>
-                        <p class="l-threat-card__desc">Adversaries without valid pre-shared entanglement produce uncorrelated random distributions, flagged by multiparty verification.</p>
-                    </div>
-                    <div class="l-threat-card reveal-on-scroll">
-                        <div class="l-threat-card__top">
-                            <span class="l-threat-pill l-threat-pill--warning">VECTOR 03</span>
-                            <span class="l-threat-tag">Nonce Collision</span>
-                        </div>
-                        <h3 class="l-threat-card__title">Replay Attacks</h3>
-                        <p class="l-threat-card__desc">Re-transmitted classical bits detected by cryptographic single-use UUIDv4 nonce ledger, statistically confirmed at 3σ confidence.</p>
-                    </div>
-                    <div class="l-threat-card reveal-on-scroll">
-                        <div class="l-threat-card__top">
-                            <span class="l-threat-pill l-threat-pill--danger">VECTOR 04</span>
-                            <span class="l-threat-tag">Wavefunction Collapse</span>
-                        </div>
-                        <h3 class="l-threat-card__title">Intercept &amp; Resend (Eve)</h3>
-                        <p class="l-threat-card__desc">Eve taps the quantum channel, collapsing the Bell pair and inducing 25-50% QBER, exceeding the 11.0% cutoff.</p>
-                    </div>
-                    <div class="l-threat-card reveal-on-scroll">
-                        <div class="l-threat-card__top">
-                            <span class="l-threat-pill l-threat-pill--warning">VECTOR 05</span>
-                            <span class="l-threat-tag">Depolarizing Noise</span>
-                        </div>
-                        <h3 class="l-threat-card__title">Channel Manipulation</h3>
-                        <p class="l-threat-card__desc">Environmental decoherence or fiber tampering forcing errors beyond safe margins classified via Z-score elevation (Z ≥ 3.0σ).</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- CTA Banner -->
-        <section class="l-cta reveal-on-scroll">
-            <div class="l-cta__inner">
-                <h2 class="l-cta__title">Ready to Audit Quantum Signature Security?</h2>
-                <p class="l-cta__desc">Access the 3D quantum network, test all 6 protocol modules, and execute deterministic attack audits.</p>
-                <button type="button" class="l-btn l-btn--primary l-btn--lg" onclick="showAuthView()">
-                    Enter Researcher Console →
-                </button>
-            </div>
-        </section>
-
-        <!-- Footer -->
-        <footer class="l-footer">
-            <div class="l-footer__inner">
-                <span><strong>Q-SHIELD</strong> · Smart India Hackathon 2026 · SIH26141</span>
-                <span>Egreen Quanta LLP · Quantum Cybersecurity Research</span>
-            </div>
-        </footer>
-
-    </div>
-
-    <!-- ============================================================
-         VIEW 2: RESEARCHER AUTHENTICATION (Centered Card)
-    ============================================================ -->
-    <div id="view-auth" class="auth-view" style="display: none;">
-
-        <!-- Subtle background glow -->
-        <div class="auth-bg" aria-hidden="true">
-            <div class="auth-bg__glow auth-bg__glow--1"></div>
-            <div class="auth-bg__glow auth-bg__glow--2"></div>
+            {% if config.ENABLE_DEMO %}<p class="hero-note">{{ icon('lock',15) }} Shared demo · No sign-up required</p>{% endif %}
+            <div id="demo-alert" role="alert"></div>
         </div>
-
-        <!-- Centered login card -->
-        <div class="auth-card">
-            <!-- Topbar: Back link + Theme Toggle inside card -->
-            <div class="auth-card__topbar">
-                <a href="#" class="auth-card__back" onclick="event.preventDefault(); showLandingView()">
-                    ← Back to Platform Overview
-                </a>
-                <button class="theme-toggle-btn" id="auth-card-theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme" title="Toggle Theme">
-                    <svg class="sun-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
-                    <svg class="moon-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
-                </button>
-            </div>
-
-            <!-- Brand row with inline 36px shield icon -->
-            <div class="auth-card__brand">
-                <div class="auth-card__icon">
-                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
-                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                        <circle cx="12" cy="11" r="3"></circle>
-                    </svg>
-                </div>
-                <span class="l-logo">Q-SHIELD</span>
-                <span class="l-badge">SIH26141</span>
-            </div>
-
-            <!-- Caption & Title -->
-            <div class="auth-card__caption">STAGE 02 / AUTHENTICATION</div>
-            <h2 class="auth-card__title">Researcher Sign In</h2>
-            <p class="auth-card__subtitle">Sign in to access Q-SHIELD quantum security operations</p>
-
-            <!-- Error alerts -->
-            <div id="login-alert" class="alert alert-error" style="display: none;"></div>
-            {% if error %}
-            <div class="alert alert-error">{{ error }}</div>
-            {% endif %}
-
-            <!-- Login form -->
-            <form id="login-form" class="auth-form" onsubmit="handleLoginSubmit(event)">
-                <div class="auth-field">
-                    <label for="email" class="auth-field__label">Researcher Email</label>
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        class="auth-field__input"
-                        placeholder="admin@qshield.security"
-                        required
-                        autocomplete="email"
-                    >
-                </div>
-
-                <div class="auth-field">
-                    <label for="password" class="auth-field__label">Security Key / Password</label>
-                    <div class="auth-field__password-wrap">
-                        <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            class="auth-field__input"
-                            placeholder="••••••••••••"
-                            required
-                            autocomplete="current-password"
-                        >
-                        <button type="button" class="auth-field__eye" onclick="togglePasswordVisibility()" aria-label="Show password">
-                            <svg id="eye-icon-show" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-                            <svg id="eye-icon-hide" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" style="display:none;"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
-                        </button>
-                    </div>
-                </div>
-
-                <button type="submit" id="login-btn" class="l-btn l-btn--primary l-btn--block auth-submit">
-                    <span class="btn-text">Sign in to Quantum Lab →</span>
-                    <span class="btn-spinner" style="display: none;"></span>
-                </button>
-            </form>
-
-            <!-- Merged Judge / Evaluator Access -->
-            <div class="auth-judge">
-                <button type="button" class="auth-judge__toggle" onclick="toggleJudgeAccess()">
-                    <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                    <span>Judge / Evaluator Access</span>
-                    <svg class="auth-judge__chevron" viewBox="0 0 24 24" width="12" height="12" stroke="currentColor" stroke-width="2" fill="none"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                </button>
-                <div id="demo-credentials-card" class="auth-judge__panel judge-hidden">
-                    <div class="auth-judge__creds">
-                        <div>Email: <code>admin@qshield.security</code></div>
-                        <div>Password: <code>QShield@2026</code></div>
-                    </div>
-                    <button type="button" class="auth-judge__autofill" onclick="fillDemoCredentials()">Autofill Demo Credentials</button>
-                </div>
-            </div>
-
-            <!-- Footer -->
-            <div class="auth-card__footer">
-                Egreen Quanta LLP · Quantum Cybersecurity Research
-            </div>
-        </div>
-    </div>
-
+        <figure class="orbit" aria-label="Quantum illustrations">
+            <canvas id="qubit" width="820" height="660" aria-hidden="true"></canvas>
+            <figcaption class="row">
+                <span id="fig-label" aria-live="polite"><span id="fig-number">Fig. 01</span> <span id="fig-title">Superposition</span></span>
+                <span class="figure-controls row">
+                    <button class="icon-btn" id="prev-fig" aria-label="Previous illustration">{{ icon('prev',15) }}</button>
+                    <button class="icon-btn" id="next-fig" aria-label="Next illustration">{{ icon('next',15) }}</button>
+                </span>
+            </figcaption>
+        </figure>
+    </section>
+    <dl class="wrap stats">
+        {% for symbol, value, label in [('layers', '6', 'Scenarios'), ('atom', '3', 'Measurement bases'), ('pulse', '11%', 'QBER cutoff'), ('chip', 'Qiskit Aer', 'Simulation engine')] %}
+        <div><dt>{{ icon(symbol,27) }}{{ label }}</dt><dd>{{ value }}</dd></div>
+        {% endfor %}
+    </dl>
 </div>
+<section id="foundations" class="wrap intro">
+    <span class="eyebrow">How it works</span>
+    <h2>From qubit to verdict</h2>
+    <ol class="steps">
+        {% for title, copy in [
+            ('Prepare a signature', 'Alice encodes a signature as a qubit. Explore its orientation on the Bloch sphere and choose a measurement basis.'),
+            ('Transmit the state', 'A shared Bell pair and two classical bits let Bob reconstruct the state. Channel noise can change what he receives.'),
+            ('Check the result', 'Compare the observed quantum bit error rate (QBER) with the expected noise. The simulation also checks for reused tokens.')] %}
+        <li>
+            <div class="step-sketch" aria-hidden="true">
+                <svg viewBox="0 0 300 118" fill="none" stroke="currentColor">
+                    {% if loop.index == 1 %}
+                    <circle cx="150" cy="59" r="43"/>
+                    {% for i in range(-3,4) %}
+                    <ellipse cx="150" cy="59" rx="43" ry="13" transform="rotate({{ i*24 }} 150 59)" stroke-opacity=".34"/>
+                    {% endfor %}
+                    <path d="M150 4v110M94 59h112" stroke-dasharray="3 4" opacity=".5"/>
+                    <path d="m150 59 29-33" stroke-width="2"/>
+                    <circle cx="179" cy="26" r="4" fill="currentColor"/>
+                    {% elif loop.index == 2 %}
+                    {% for i in range(-8,9) %}
+                    <path d="M44 59C108 {{ 59+9*i }} 192 {{ 59-9*i }} 256 59" stroke-opacity=".55"/>
+                    {% endfor %}
+                    {% for x in [44,256] %}<circle cx="{{ x }}" cy="59" r="10"/><circle cx="{{ x }}" cy="59" r="4" fill="currentColor"/>{% endfor %}
+                    {% else %}
+                    <path d="M54 19v80h192M54 59h192" stroke-opacity=".4" stroke-dasharray="4 4"/>
+                    {% for height in [10,18,27,42,67,78,60,39,18,15,27,38,43,36,17,10] %}
+                    <path d="M{{ 68+loop.index0*11 }} 99v-{{ height }}" stroke-width="6" stroke-opacity="{{ 0.35+height/120 }}"/>
+                    {% endfor %}
+                    {% endif %}
+                </svg>
+            </div>
+            <span class="eyebrow">Step 0{{ loop.index }}</span>
+            <h3>{{ title }}</h3>
+            <p>{{ copy }}</p>
+        </li>
+        {% endfor %}
+    </ol>
+</section>
+<section id="threats" class="wrap intro scenarios">
+    <div>
+        <span class="eyebrow">Threats</span>
+        <h2>Explore five threats</h2>
+        <p>Start with legitimate communication as your baseline. Then compare it with a simulated disruption.</p>
+        {% if config.ENABLE_DEMO %}
+        <button class="btn primary" data-demo="experiment_view">Try a scenario {{ icon('arrow') }}</button>
+        {% else %}
+        <a class="btn primary" href="/experiment">Try a scenario {{ icon('arrow') }}</a>
+        {% endif %}
+    </div>
+    <div>
+        {% for name, desc in scenarios.items() if name != "Legitimate Communication" %}
+        <details>
+            <summary><span>{{ name }}</span>{{ icon('plus') }}</summary>
+            <p>{{ desc }}</p>
+            {% if config.ENABLE_DEMO %}
+            <button class="text-btn" data-demo="experiment_view" data-scenario="{{ name }}">Open this scenario {{ icon('arrow',16) }}</button>
+            {% endif %}
+        </details>
+        {% endfor %}
+    </div>
+</section>
+<dialog id="sign-in" aria-labelledby="login-title">
+    <div class="row between">
+        {{ icon('shield',36) }}
+        <button class="icon-btn" data-close aria-label="Close sign in">{{ icon('close') }}</button>
+    </div>
+    <h2 id="login-title">Researcher sign in</h2>
+    <form id="login-form" class="stack">
+        <label>Email address<input type="email" name="email" id="email" autocomplete="username" required autofocus></label>
+        <div>
+            <label for="password">Password</label>
+            <div class="password">
+                <input type="password" name="password" autocomplete="current-password" id="password" required>
+                <button class="icon-btn" type="button" id="reveal" aria-label="Show password" aria-pressed="false">{{ icon('eye') }}</button>
+            </div>
+        </div>
+        <div id="login-alert" role="alert"></div>
+        <button class="btn primary">Sign in {{ icon('arrow') }}</button>
+    </form>
+    {% if config.ENABLE_DEMO %}
+    <div class="divider">or</div>
+    <button class="btn wide" data-demo>Enter shared demo</button>
+    {% endif %}
+</dialog>
 {% endblock %}
-
-{% block scripts %}
-<script>
-/* ── View Transitions ── */
-function showAuthView() {
-    const vLanding = document.getElementById('view-landing');
-    const vAuth = document.getElementById('view-auth');
-    if (vLanding && vAuth) {
-        vLanding.style.opacity = '0';
-        vLanding.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => {
-            vLanding.style.display = 'none';
-            vAuth.style.display = 'flex';
-            vAuth.style.opacity = '0';
-            vAuth.style.transition = 'opacity 0.3s ease';
-            window.scrollTo({ top: 0, behavior: 'instant' });
-            requestAnimationFrame(() => { vAuth.style.opacity = '1'; });
-        }, 200);
-    }
-}
-
-function showLandingView() {
-    const vLanding = document.getElementById('view-landing');
-    const vAuth = document.getElementById('view-auth');
-    if (vLanding && vAuth) {
-        vAuth.style.opacity = '0';
-        vAuth.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => {
-            vAuth.style.display = 'none';
-            vLanding.style.display = 'block';
-            vLanding.style.opacity = '0';
-            vLanding.style.transition = 'opacity 0.25s ease';
-            requestAnimationFrame(() => { vLanding.style.opacity = '1'; });
-        }, 200);
-    }
-}
-
-/* ── Mobile Menu ── */
-function toggleLandingMenu() {
-    const menu = document.getElementById('landing-mobile-menu');
-    const btn = document.getElementById('landing-hamburger');
-    if (menu) {
-        menu.classList.toggle('is-open');
-        btn && btn.classList.toggle('is-open');
-    }
-}
-
-function closeLandingMenu() {
-    const menu = document.getElementById('landing-mobile-menu');
-    const btn = document.getElementById('landing-hamburger');
-    if (menu) {
-        menu.classList.remove('is-open');
-        btn && btn.classList.remove('is-open');
-    }
-}
-
-/* ── Credentials ── */
-function fillDemoCredentials() {
-    document.getElementById('email').value = 'admin@qshield.security';
-    document.getElementById('password').value = 'QShield@2026';
-    showToast('Demo credentials autofilled', 'info');
-}
-
-function toggleJudgeAccess() {
-    const card = document.getElementById('demo-credentials-card');
-    if (card) card.classList.toggle('judge-hidden');
-}
-
-/* ── Password Toggle ── */
-function togglePasswordVisibility() {
-    const pw = document.getElementById('password');
-    const show = document.getElementById('eye-icon-show');
-    const hide = document.getElementById('eye-icon-hide');
-    if (pw.type === 'password') {
-        pw.type = 'text';
-        show.style.display = 'none';
-        hide.style.display = 'block';
-    } else {
-        pw.type = 'password';
-        show.style.display = 'block';
-        hide.style.display = 'none';
-    }
-}
-
-/* ── Login Submit ── */
-async function handleLoginSubmit(e) {
-    e.preventDefault();
-    const alertBox = document.getElementById('login-alert');
-    const submitBtn = document.getElementById('login-btn');
-    const btnText = submitBtn.querySelector('.btn-text');
-    const btnSpinner = submitBtn.querySelector('.btn-spinner');
-
-    alertBox.style.display = 'none';
-    btnText.style.display = 'none';
-    btnSpinner.style.display = 'inline-block';
-    submitBtn.disabled = true;
-
-    const email = document.getElementById('email').value.trim();
-    const password = document.getElementById('password').value;
-
-    try {
-        const response = await fetch('/api/login', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
-        });
-
-        const data = await response.json();
-
-        if (response.ok && data.success) {
-            showToast('Access granted. Entering security operations...', 'success');
-            setTimeout(() => {
-                window.location.href = data.redirect || '/dashboard';
-            }, 400);
-        } else {
-            alertBox.textContent = data.error || 'Authentication failed. Please verify credentials.';
-            alertBox.style.display = 'block';
-            submitBtn.disabled = false;
-            btnText.style.display = 'inline-block';
-            btnSpinner.style.display = 'none';
-        }
-    } catch (err) {
-        alertBox.textContent = 'Network communication error. Please check server connectivity.';
-        alertBox.style.display = 'block';
-        submitBtn.disabled = false;
-        btnText.style.display = 'inline-block';
-        btnSpinner.style.display = 'none';
-    }
-}
-
-/* ── Scroll Reveal ── */
-document.addEventListener('DOMContentLoaded', () => {
-    const reveals = document.querySelectorAll('.reveal-on-scroll');
-    if ('IntersectionObserver' in window) {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-revealed');
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.12 });
-        reveals.forEach(el => observer.observe(el));
-    } else {
-        reveals.forEach(el => el.classList.add('is-revealed'));
-    }
-});
-</script>
-{% endblock %}
+{% block scripts %}<script src="/static/js/login.js"></script>
+<script src="/static/js/orbit.js"></script>{% endblock %}

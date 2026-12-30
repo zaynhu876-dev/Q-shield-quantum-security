@@ -75,7 +75,7 @@ class TestEndToEndAPI(unittest.TestCase):
 
     def test_pages_render_authenticated(self):
         """Verify all pages render with status 200."""
-        for path in ["/dashboard", "/experiment", "/history", "/documentation"]:
+        for path in ["/dashboard", "/experiment", "/history", "/lab"]:
             res = self.client.get(path)
             self.assertEqual(res.status_code, 200, f"Failed to render {path}")
 

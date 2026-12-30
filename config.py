@@ -1,4 +1,5 @@
 import os
+import secrets
 from pathlib import Path
 
 try:
@@ -19,7 +20,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 class Config:
     """Base application configuration."""
-    SECRET_KEY = os.getenv("SECRET_KEY", "qshield-quantum-security-key-2026-secret")
+    SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
     
     # SQLite Database configuration
     DB_PATH = BASE_DIR / "instance" / "qshield.db"
@@ -27,6 +28,9 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     
     # Session Configuration
+    ENABLE_DEMO = os.getenv("ENABLE_DEMO", "true").lower() == "true"
+    MAX_CONTENT_LENGTH = 16 * 1024
+    SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "").lower() == "true"
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     PERMANENT_SESSION_LIFETIME = 86400  # 24 hours
@@ -46,11 +50,10 @@ class Config:
     IBM_QUANTUM_INSTANCE = os.getenv("IBM_QUANTUM_INSTANCE", None)
     IBM_QUANTUM_BACKEND = os.getenv("IBM_QUANTUM_BACKEND", "ibm_brisbane")
 
-    # Optional Google Gemini AI Helpdesk & Copilot
-    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", None)
 
 class TestConfig(Config):
     """Testing configuration with in-memory database."""
     TESTING = True
+    ENABLE_DEMO = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False

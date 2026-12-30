@@ -1,408 +1,93 @@
 {% extends "base.html" %}
-
-{% block title %}Q-SHIELD | Quantum Security Operations{% endblock %}
-
-{% block head %}
-<!-- Three.js for 3D Quantum Globe & Bloch Sphere -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-{% endblock %}
-
+{% from 'components.html' import scene, visuals %}
+{% block title %}Overview · Q-Shield{% endblock %}
 {% block content %}
-<div class="editorial-page dashboard-page">
-    
-    <!-- ============================================================
-         HERO SECTION: EDITORIAL HEADLINE + 3D QUANTUM NETWORK GLOBE
-    ============================================================ -->
-    <section class="hero-section">
-        <div class="hero-grid">
-            <!-- Left Editorial Text Column -->
-            <div class="hero-editorial">
-                <div class="kicker-pill">
-                    <span class="kicker-dot"></span>
-                    <span class="kicker-text">SIH26141 · QUANTUM SECURITY OPERATIONS</span>
-                </div>
-                
-                <h1 class="hero-title">Q-SHIELD</h1>
-                <p class="hero-tagline">QUANTUM DIGITAL SIGNATURE PROTOCOL SECURITY</p>
-                
-                <p class="hero-description">
-                    Detecting threats to quantum digital signatures through quantum projective measurement, 
-                    entanglement verification, and binomial statistical hypothesis testing.
-                </p>
-
-                <div class="hero-actions">
-                    <a href="{{ url_for('dashboard.experiment_view') }}" class="btn btn-primary btn-lg">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                            <polygon points="5 3 19 12 5 21 5 3"></polygon>
-                        </svg>
-                        RUN SECURITY EXPERIMENT
-                    </a>
-                    <a href="{{ url_for('dashboard.lab_view') }}" class="btn btn-outline btn-lg">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                        </svg>
-                        EXPLORE QUANTUM LAB
-                    </a>
-                </div>
-
-                <div class="hero-badges">
-                    <div class="badge-item">
-                        <span class="badge-label">SIMULATOR ENGINE</span>
-                        <span class="badge-val">Qiskit Aer 2.5</span>
-                    </div>
-                    <div class="badge-divider"></div>
-                    <div class="badge-item">
-                        <span class="badge-label">CONFIDENCE LIMIT</span>
-                        <span class="badge-val">Z ≥ 3.0σ (99.7%)</span>
-                    </div>
-                    <div class="badge-divider"></div>
-                    <div class="badge-item">
-                        <span class="badge-label">NETWORK NODES</span>
-                        <span class="badge-val">Alice · Bob · Charlie</span>
+<div class="wrap page stack">
+    <header class="row between wrap-items">
+        <div>
+            <span class="eyebrow">Shared workspace</span>
+            <h1>Security overview</h1>
+        </div>
+        <a class="btn primary" href="/experiment">{{ icon('play',18) }} New experiment</a>
+    </header>
+    <div role="alert" id="dashboard-error"></div>
+    <dl class="metrics">
+        {% for key, label, symbol in [('total_experiments','Experiments','layers'), ('secure_sessions','Secure runs','shield'), ('attacks_detected','Threats detected','pulse'), ('average_qber_percentage','Average QBER','sliders')] %}
+        <div><dt class="row">{{ icon(symbol,17) }} {{ label }}</dt><dd id="{{ key }}">—</dd></div>
+        {% endfor %}
+    </dl>
+    <div class="dashboard-grid">
+        <section class="panel network-card">
+            {{ scene('network') }}
+            <div class="stack stages">
+                <div class="row between wrap-items">
+                    <h2>Protocol walkthrough</h2>
+                    <div class="row">
+                        <button class="icon-btn" id="stage-back" aria-label="Previous step">{{ icon('prev',16) }}</button>
+                        <span class="hint" id="step-count"></span>
+                        <button class="icon-btn" id="stage-next" aria-label="Next step">{{ icon('next',16) }}</button>
                     </div>
                 </div>
-
-                <!-- Latest Audit Summary Card (Balances left hero column height with 3D card) -->
-                <div class="hero-audit-card">
-                    <div class="hero-audit-header">
-                        <div class="hero-audit-title-group">
-                            <span class="pulse-dot"></span>
-                            <span class="hero-audit-title">LATEST QUANTUM STATE AUDIT</span>
-                        </div>
-                        <span class="hero-audit-status-badge">SECURE · VERIFIED</span>
-                    </div>
-                    <div class="hero-audit-grid">
-                        <div class="hero-audit-cell">
-                            <span class="hero-audit-metric-label">QBER</span>
-                            <span class="hero-audit-metric-val font-mono">2.1%</span>
-                            <span class="hero-audit-metric-sub">Cutoff: 11.0%</span>
-                        </div>
-                        <div class="hero-audit-cell">
-                            <span class="hero-audit-metric-label">Z-SCORE</span>
-                            <span class="hero-audit-metric-val font-mono">0.82σ</span>
-                            <span class="hero-audit-metric-sub">Threshold: 3.0σ</span>
-                        </div>
-                        <div class="hero-audit-cell">
-                            <span class="hero-audit-metric-label">PARITY</span>
-                            <span class="hero-audit-metric-val font-mono">99.4%</span>
-                            <span class="hero-audit-metric-sub">Eigenstate Match</span>
-                        </div>
-                    </div>
-                </div>
+                <div class="stage-buttons" aria-label="Protocol stage" role="group"></div>
+                <p id="step-copy" aria-live="polite"></p>
             </div>
-
-            <!-- Right: Signature 3D Quantum Globe / Network Centerpiece -->
-            <div class="hero-globe-container">
-                <!-- Header row contains only the stage status: full width, min-height 44px, 2-line wrap -->
-                <div class="stage-header-row">
-                    <div class="stage-pill" id="stage-status-pill">
-                        <span class="stage-prefix">PROTOCOL:</span>
-                        <span id="overlay-stage-text" class="stage-name">01 STATE PREPARATION: Alice preparing state |ψ⟩</span>
+        </section>
+        <div class="results-column stack">
+            <section class="panel stack" id="empty-run" hidden>
+                <h2>Start with a baseline</h2>
+                <p>Send a valid signature through a slightly noisy channel. You’ll see how many of Bob’s measurements differ from the expected result.</p>
+                <dl class="recipe">
+                    <div><dt>Scenario</dt><dd>Legitimate Communication</dd></div>
+                    <div><dt>Shots</dt><dd>1,000</dd></div>
+                    <div><dt>Channel noise</dt><dd>2%</dd></div>
+                    <div><dt>Basis</dt><dd>Z</dd></div>
+                </dl>
+                <a class="btn primary" href="/experiment">Set up baseline {{ icon('arrow',17) }}</a>
+            </section>
+            <section id="latest" class="panel stack" hidden>
+                <div class="row between wrap-items"><h2>Latest result</h2><span class="status" id="latest-status"></span></div>
+                <div><strong id="latest-title"></strong><p class="hint" id="latest-time"></p></div>
+                <dl class="error-bars">
+                    {% for key, label in [('qber', 'Observed QBER'), ('expected', 'Expected error')] %}
+                    <div>
+                        <dt>{{ label }}</dt>
+                        <dd id="latest-{{ key }}"></dd>
+                        <dd aria-hidden="true"><meter id="latest-{{ key }}-bar"></meter></dd>
                     </div>
-                </div>
-
-                <!-- 3D Standalone Box Card: height 320px on mobile, overflow hidden, border-radius 16px -->
-                <div class="globe-viewport-card" id="globe-viewport-card">
-                    <!-- 3D Canvas Target -->
-                    <div id="quantum-3d-canvas" class="globe-3d-canvas"></div>
-
-                    <!-- Tap to interact mobile touch overlay (shown when touch mode is inactive) -->
-                    <div id="globe-touch-overlay" class="globe-touch-overlay">
-                        <button type="button" class="btn-touch-interact" id="btn-touch-interact" aria-label="Interact with 3D Globe">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="10"></circle>
-                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
-                            </svg>
-                            <span class="touch-hint-touch">Tap to interact</span>
-                            <span class="touch-hint-desktop">Drag to rotate</span>
-                        </button>
-                    </div>
-
-                    <!-- Touch mode active indicator bar with Done button -->
-                    <div id="globe-touch-active-bar" class="globe-touch-active-bar" style="display: none;">
-                        <span class="touch-hint-text">1-finger rotate · Pinch zoom</span>
-                        <button type="button" class="btn-touch-done" id="btn-touch-done" aria-label="Finish 3D interaction">Done</button>
-                    </div>
-
-                    <!-- Floating Control Buttons: ONE row overlaid at bottom-right of canvas, 12px margin, 8px gap -->
-                    <div class="globe-floating-controls">
-                        <button type="button" class="btn-globe-ctrl" id="btn-reset-view" onclick="if(window.network3D) window.network3D.resetView()" title="Reset view" aria-label="Reset view">
-                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-                                <path d="M3 3v5h5"/>
-                            </svg>
-                        </button>
-                        <button type="button" class="btn-globe-ctrl active" id="btn-auto-rotate" onclick="if(window.network3D) { const active = window.network3D.toggleAutoRotate(); this.classList.toggle('active', active); const p = this.querySelector('.icon-pause'); const l = this.querySelector('.icon-play'); if(p) p.style.display = active ? 'block' : 'none'; if(l) l.style.display = active ? 'none' : 'block'; }" title="Auto-rotate toggle" aria-label="Toggle auto-rotate">
-                            <svg class="icon-pause" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <rect x="6" y="4" width="4" height="16" rx="1"/>
-                                <rect x="14" y="4" width="4" height="16" rx="1"/>
-                            </svg>
-                            <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
-                                <polygon points="5 3 19 12 5 21 5 3"/>
-                            </svg>
-                        </button>
-                        <button type="button" class="btn-globe-ctrl" id="btn-fullscreen-3d" onclick="toggle3DFullscreen()" title="Fullscreen" aria-label="Toggle fullscreen">
-                            <svg class="icon-expand" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
-                            </svg>
-                            <svg class="icon-shrink" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
-                                <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M10 14l-7 7"/>
-                            </svg>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Merged tidy 2-column legend grid below canvas: 12-13px, no wrap, equal widths -->
-                <div class="legend-chip-grid">
-                    <div class="legend-chip" title="Alice (Signer)"><span class="dot dot-alice">●</span><span class="legend-chip-text">Alice (Signer)</span></div>
-                    <div class="legend-chip" title="Bob (Verifier 1)"><span class="dot dot-bob">●</span><span class="legend-chip-text">Bob (Verifier 1)</span></div>
-                    <div class="legend-chip" title="Charlie (Verifier 2)"><span class="dot dot-charlie">●</span><span class="legend-chip-text">Charlie (Verifier 2)</span></div>
-                    <div class="legend-chip" title="Appears during attack scenarios"><span class="dot dot-eve">●</span><span class="legend-chip-text">Eve (Adversary)</span></div>
-                    <div class="legend-chip" title="Quantum Arc"><span class="legend-sample line-quantum"></span><span class="legend-chip-text">Quantum Arc</span></div>
-                    <div class="legend-chip" title="Classical Channel"><span class="legend-sample line-classical"></span><span class="legend-chip-text">Classical Channel</span></div>
-                </div>
+                    {% endfor %}
+                </dl>
+                <dl class="recipe">
+                    <div><dt>Z-score</dt><dd id="latest-z"></dd></div>
+                    <div><dt>Verification</dt><dd id="latest-verdict"></dd></div>
+                </dl>
+                <p id="latest-reason"></p>
+                <a id="latest-link">View full result {{ icon('arrow',16) }}</a>
+            </section>
+            <section class="recent-runs stack">
+                <div class="row between"><h2>Recent runs</h2><a href="/history">View all {{ icon('arrow',16) }}</a></div>
+                <div id="recent" aria-live="polite">Loading history…</div>
+            </section>
+        </div>
+    </div>
+    <section class="two-col explorer">
+        {{ scene('bloch') }}
+        <div class="stack">
+            <span class="eyebrow">Quantum state</span>
+            <h2>Explore the state vector</h2>
+            <p id="vector-info">Start at |0⟩ and apply a gate to see how the vector changes.</p>
+            <div class="row wrap-items">
+                {% for gate in 'XYZH' %}
+                <button class="btn small" data-gate="{{ gate }}">{{ 'Hadamard' if gate == 'H' else 'Pauli ' + gate }}</button>
+                {% endfor %}
+                <button id="reset-state" class="btn small">Reset state</button>
             </div>
+            <a href="/lab">Open quantum lab {{ icon('arrow',16) }}</a>
         </div>
     </section>
-
-    <!-- ============================================================
-         COMPACT HORIZONTAL TELEMETRY STRIP (NO CARD OVERLOAD)
-    ============================================================ -->
-    <section class="telemetry-strip-section">
-        <div class="telemetry-strip">
-            <div class="telemetry-cell cell-qber">
-                <span class="telemetry-label">
-                    OBSERVED QBER
-                    <span class="info-tooltip" tabindex="0">ℹ<span class="tooltip-text">Quantum Bit Error Rate measures orthogonal measurement errors against the 11.0% security cutoff. Expected noise: 3.50% ± 1.2%.</span></span>
-                </span>
-                <div class="telemetry-val-group">
-                    <span id="metric-qber" class="telemetry-val">--%</span>
-                    <span id="metric-qber-badge" class="telemetry-pill pill-neutral">Calibrating</span>
-                </div>
-                <span class="telemetry-sub">Cutoff: 11.0% · Noise: 3.50% ± 1.2%</span>
-            </div>
-
-            <div class="telemetry-cell cell-validity">
-                <span class="telemetry-label">
-                    VERIFICATION
-                    <span class="info-tooltip" tabindex="0">ℹ<span class="tooltip-text">Deterministic parity check between Bob and Charlie to confirm digital signature eigenstate integrity.</span></span>
-                </span>
-                <div class="telemetry-val-group">
-                    <span id="metric-validity" class="telemetry-val">STANDBY</span>
-                </div>
-                <span class="telemetry-sub">Digital signature parity</span>
-            </div>
-
-            <div class="telemetry-cell cell-threat-status status-secure">
-                <span class="telemetry-label">
-                    THREAT STATUS
-                    <span class="info-tooltip" tabindex="0">ℹ<span class="tooltip-text">Protocol decision derived from QBER thresholds, Bell parity, and binomial hypothesis testing.</span></span>
-                </span>
-                <div class="telemetry-val-group">
-                    <span id="metric-threat-status" class="telemetry-pill pill-secure">SECURE (STANDBY)</span>
-                </div>
-                <span id="metric-reason" class="telemetry-sub">Nominal quantum channel</span>
-            </div>
-
-            <div class="telemetry-cell cell-backend">
-                <div class="backend-header-row">
-                    <span class="telemetry-label">BACKEND ENGINE</span>
-                    <span id="metric-backend" class="telemetry-val font-mono">Qiskit Aer 2.5</span>
-                </div>
-                <span class="telemetry-sub">AerSimulator (Statevector)</span>
-            </div>
-
-            <div class="telemetry-cell cell-zscore">
-                <span class="telemetry-label">
-                    STATISTICAL Z-SCORE
-                    <span class="info-tooltip" tabindex="0">ℹ<span class="tooltip-text">Standard deviations from expected baseline noise (3.50% ± 1.2%). Z ≥ 3.0σ statistically detects eavesdropping at 99.7% confidence.</span></span>
-                </span>
-                <div class="telemetry-val-group">
-                    <span id="metric-z-score" class="telemetry-val">0.00σ</span>
-                    <span id="metric-z-tag" class="telemetry-pill pill-neutral">Nominal</span>
-                </div>
-                <span class="telemetry-sub">Cutoff: 3.0σ · 99.7% Conf.</span>
-            </div>
-
-            <div class="telemetry-cell cell-fidelity">
-                <span class="telemetry-label">
-                    <span class="label-long">FIDELITY / ACCURACY</span>
-                    <span class="label-short">FIDELITY</span>
-                    <span class="info-tooltip" tabindex="0">ℹ<span class="tooltip-text">Quantum state fidelity Tr[ρσ] measuring overlap with expected signature eigenstate.</span></span>
-                </span>
-                <div class="telemetry-val-group">
-                    <span id="metric-accuracy" class="telemetry-val">100.0%</span>
-                </div>
-                <span class="telemetry-sub">Target eigenstate overlap</span>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================
-         RECENT SECURITY EVENT ROW
-    ============================================================ -->
-    <section class="recent-event-section">
-        <div class="event-strip-container">
-            <div class="event-strip-header">
-                <span class="event-strip-title">RECENT AUDIT TRAIL</span>
-                <a href="{{ url_for('dashboard.history_view') }}" class="event-strip-link">View Full Audit History →</a>
-            </div>
-            <div id="recent-events-stream" class="event-stream-row">
-                <div class="event-item-placeholder">Loading recent cryptographic verification events...</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- ============================================================
-         EDITORIAL SPLIT: PROTOCOL SEQUENCE & INTERACTIVE BLOCH PREVIEW
-    ============================================================ -->
-    <section class="editorial-split-section">
-        <div class="split-grid">
-            
-            <!-- Left: Teleportation Protocol Pipeline -->
-            <div class="editorial-panel">
-                <div class="panel-header">
-                    <div class="panel-kicker">STAGE EXECUTION PIPELINE</div>
-                    <h2 class="panel-title">Teleportation-Based Quantum Digital Signatures</h2>
-                    <p class="panel-description" id="stage-detail-desc">
-                        Alice shares an entangled Bell state |Φ⁺⟩ with Bob and Charlie. 
-                        By measuring her unknown signature state |ψ⟩ jointly with her Bell qubit, 
-                        the signature collapses and classical bits (c₀, c₁) are transmitted to allow exact Pauli reconstruction.
-                    </p>
-                </div>
-
-                <div class="protocol-stepper-interactive">
-                    <div class="stage-step-btn active" data-step="1" onclick="selectDashboardStage(1)">
-                        <div class="step-badge">01</div>
-                        <div class="step-info">
-                            <span class="step-name">State Preparation</span>
-                            <span class="step-detail">Alice prepares secret signature qubit |ψ⟩</span>
-                        </div>
-                    </div>
-
-                    <div class="stage-step-btn" data-step="2" onclick="selectDashboardStage(2)">
-                        <div class="step-badge">02</div>
-                        <div class="step-info">
-                            <span class="step-name">Bell Entanglement</span>
-                            <span class="step-detail">Hadamard + CNOT creates Bell pair |Φ⁺⟩ on (q₁, q₂)</span>
-                        </div>
-                    </div>
-
-                    <div class="stage-step-btn" data-step="3" onclick="selectDashboardStage(3)">
-                        <div class="step-badge">03</div>
-                        <div class="step-info">
-                            <span class="step-name">Bell Measurement</span>
-                            <span class="step-detail">Alice applies CNOT & H, measuring in Bell basis</span>
-                        </div>
-                    </div>
-
-                    <div class="stage-step-btn" data-step="4" onclick="selectDashboardStage(4)">
-                        <div class="step-badge">04</div>
-                        <div class="step-info">
-                            <span class="step-name">Classical Feed (c₀, c₁)</span>
-                            <span class="step-detail">Alice broadcasts 2 classical bits along public channel</span>
-                        </div>
-                    </div>
-
-                    <div class="stage-step-btn" data-step="5" onclick="selectDashboardStage(5)">
-                        <div class="step-badge">05</div>
-                        <div class="step-info">
-                            <span class="step-name">Pauli Correction</span>
-                            <span class="step-detail">Bob applies X^c₁ · Z^c₀ conditional unitary transformation</span>
-                        </div>
-                    </div>
-
-                    <div class="stage-step-btn" data-step="6" onclick="selectDashboardStage(6)">
-                        <div class="step-badge">06</div>
-                        <div class="step-info">
-                            <span class="step-name">Projective Measurement</span>
-                            <span class="step-detail">Bob measures transformed signature state</span>
-                        </div>
-                    </div>
-
-                    <div class="stage-step-btn" data-step="7" onclick="selectDashboardStage(7)">
-                        <div class="step-badge">07</div>
-                        <div class="step-info">
-                            <span class="step-name">Verification</span>
-                            <span class="step-detail">Bob & Charlie cross-check signature eigenstate parity</span>
-                        </div>
-                    </div>
-
-                    <div class="stage-step-btn" data-step="8" onclick="selectDashboardStage(8)">
-                        <div class="step-badge">08</div>
-                        <div class="step-info">
-                            <span class="step-name">Statistical Analysis</span>
-                            <span class="step-detail">Binomial deviation & QBER threshold audit (11% cutoff)</span>
-                        </div>
-                    </div>
-
-                    <div class="stage-step-btn" data-step="9" onclick="selectDashboardStage(9)">
-                        <div class="step-badge">09</div>
-                        <div class="step-info">
-                            <span class="step-name">Final Security Decision</span>
-                            <span class="step-detail">Deterministic verdict: SECURE, SUSPICIOUS, or ATTACK DETECTED</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Right: Interactive Bloch Sphere Preview -->
-            <div class="editorial-panel dark-viewport-panel">
-                <div class="panel-header dark-header">
-                    <div class="panel-kicker text-cyan">QUANTUM STATE AUDITOR</div>
-                    <h2 class="panel-title text-white">Interactive 3D Bloch Sphere</h2>
-                    <p class="panel-description text-slate">
-                        Visualizing the single-qubit density matrix |ψ⟩ = cos(θ/2)|0⟩ + e^(iφ)sin(θ/2)|1⟩. 
-                        Drag to rotate in 3D.
-                    </p>
-                </div>
-
-                <div class="bloch-preview-wrapper">
-                    <div id="bloch-render-target" class="bloch-3d-canvas"></div>
-                </div>
-
-                <div class="bloch-footer-controls">
-                    <div class="bloch-coordinates-bar">
-                        <span class="coord-tag">θ: <strong id="coord-theta">0.0000 rad</strong></span>
-                        <span class="coord-tag">φ: <strong id="coord-phi">0.0000 rad</strong></span>
-                        <span class="coord-tag">Purity: <strong id="coord-purity">1.0000</strong></span>
-                    </div>
-                    <div class="bloch-gate-actions">
-                        <button class="btn-gate" onclick="applyBlochPauli('X')">Pauli X</button>
-                        <button class="btn-gate" onclick="applyBlochPauli('Y')">Pauli Y</button>
-                        <button class="btn-gate" onclick="applyBlochPauli('Z')">Pauli Z</button>
-                        <button class="btn-gate" onclick="applyBlochPauli('H')">Hadamard</button>
-                        <button class="btn-gate btn-gate-reset" onclick="resetBlochView()">Reset</button>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </section>
-
 </div>
 {% endblock %}
-
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/quantum_network_3d.js') }}"></script>
-<script src="{{ url_for('static', filename='js/bloch.js') }}"></script>
-<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', () => {
-        // Initialize 3D Quantum Globe Centerpiece
-        const canvasEl = document.getElementById('quantum-3d-canvas');
-        if (canvasEl && typeof QuantumNetwork3D !== 'undefined') {
-            window.network3D = new QuantumNetwork3D('quantum-3d-canvas', {
-                autoRotate: true,
-                globeRadius: 5.0,
-                showCharlie: true
-            });
-        }
-        // Load initial dashboard telemetry
-        if (typeof loadDashboardData === 'function') {
-            loadDashboardData();
-        }
-    });
-</script>
+{{ visuals() }}
+<script src="/static/js/report.js"></script>
+<script src="/static/js/dashboard.js"></script>
 {% endblock %}

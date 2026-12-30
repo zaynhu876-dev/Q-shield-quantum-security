@@ -73,7 +73,7 @@ def run_verification():
         res = opener.open(req)
         t_data = json.loads(res.read().decode())
         c = t_data['sample_classical_bits']
-        print(f"   [Teleport Lab] State={state_choice:<6}: c0={c['c0']}, c1={c['c1']}, Pauli={t_data['pauli_applied']:<18}, Fidelity={t_data['fidelity_percentage']}")
+        print(f"   [Teleport Lab] State={state_choice:<6}: c0={c['c0']}, c1={c['c1']}, Pauli={t_data['pauli_applied']:<18}, Agreement={t_data['agreement_percentage']}")
 
     # Measurement Lab
     for basis in ['Z', 'X', 'Y']:
@@ -84,7 +84,7 @@ def run_verification():
 
     # 5. Check Pages Accessibility
     print("\n--- Checking Page Routes Accessibility ---")
-    for path in ['/dashboard', '/lab', '/quantum-lab', '/threat-detection', '/experiment', '/history', '/documentation', '/login']:
+    for path in ['/dashboard', '/lab', '/quantum-lab', '/threat-detection', '/experiment', '/history', '/login']:
         page_res = opener.open(f'http://127.0.0.1:5000{path}')
         print(f"   Page {path:<20} HTTP {page_res.status} OK")
 
